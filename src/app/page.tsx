@@ -35,6 +35,7 @@ export default function HomePage() {
   const [activeSection, setActiveSection] = useState("identity");
   const [heroVisible, setHeroVisible] = useState(true);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [glitchCount, setGlitchCount] = useState(0);
 
   // Initialize Lenis smooth scroll + GSAP ScrollTrigger sync
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function HomePage() {
       } else if (workEl && workEl.getBoundingClientRect().top <= mid) {
         setActiveChapterIndex(3);
         setActiveSection("work");
-      } else if (dp >= 0.38) {
+      } else if (dp >= 0.64) {
         setActiveChapterIndex(2);
         setActiveSection("identity");
       } else {
@@ -157,6 +158,8 @@ export default function HomePage() {
       <WebGLStage
         disciplineProgress={disciplineProgress}
         heroVisible={heroVisible && !introVisible}
+        introVisible={introVisible}
+        glitchTrigger={glitchCount}
       />
 
       {/* Persistent Viewport HUD Chrome + Custom Figma Cursor */}
@@ -204,6 +207,7 @@ export default function HomePage() {
           setIntroVisible(true);
         }}
         onSeeWork={() => handleNavigate("work")}
+        onTitleHover={() => setGlitchCount((c) => c + 1)}
       />
 
       {/* 05. Selected Work / Sticky Stacked Portfolio */}

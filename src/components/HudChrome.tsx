@@ -67,6 +67,13 @@ export function HudChrome({
     width: number;
     height: number;
   } | null>(null);
+  const [stageBox, setStageBox] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [pointerDown, setPointerDown] = useState(false);
 
   useEffect(() => {
     const isFine = window.matchMedia("(pointer: fine)").matches;
@@ -93,18 +100,36 @@ export function HudChrome({
       const nextLabel = labelHost?.getAttribute("data-cursor-label") ?? "";
       setCursorLabel((prev) => (prev === nextLabel ? prev : nextLabel));
 
-      const boxHost = el?.closest("[data-cursor-box]") as HTMLElement | null;
-      if (boxHost) {
+      // Snap Figma selection frame to any interactive element under cursor
+      const boxHost = el?.closest(
+        "a, button, [role='button'], .svc-row, input, [data-cursor-box]"
+      ) as HTMLElement | null;
+      if (
+        boxHost &&
+        !boxHost.hasAttribute("data-own-figma-box") &&
+        !boxHost.closest("[data-no-cursor-box]")
+      ) {
         const rect = boxHost.getBoundingClientRect();
-        setSelRect({
-          left: Math.round(rect.left),
-          top: Math.round(rect.top),
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-        });
+        if (rect.width > 4 && rect.height > 4 && rect.width < window.innerWidth * 0.96) {
+          setSelRect({
+            left: Math.round(rect.left),
+            top: Math.round(rect.top),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          });
+        } else {
+          setSelRect((prev) => (prev ? null : prev));
+        }
       } else {
         setSelRect((prev) => (prev ? null : prev));
       }
+    };
+
+    const onStageCardBox = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ left: number; top: number; width: number; height: number } | null>
+      ).detail;
+      setStageBox(detail);
     };
 
     const tick = () => {
@@ -124,17 +149,27 @@ export function HudChrome({
 
     const onScrollClear = () => {
       setSelRect((prev) => (prev ? null : prev));
+      setStageBox(null);
       setCursorLabel((prev) => (prev ? "" : prev));
     };
 
+    const onDown = () => setPointerDown(true);
+    const onUp = () => setPointerDown(false);
+
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
     window.addEventListener("scroll", onScrollClear, { passive: true });
+    window.addEventListener("stage-card-box", onStageCardBox);
     rafId = requestAnimationFrame(tick);
 
     return () => {
       document.documentElement.classList.remove("has-custom-cursor");
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
       window.removeEventListener("scroll", onScrollClear);
+      window.removeEventListener("stage-card-box", onStageCardBox);
       cancelAnimationFrame(rafId);
     };
   }, []);
@@ -220,39 +255,49 @@ export function HudChrome({
         X 0523 Y 0509
       </div>
 
-      {/* Dynamic Figma Selection Box on interactive targets */}
-      {selRect && (
-        <div
-          ref={selRef}
-          className="hidden md:block fixed pointer-events-none z-[115] border border-[#B4A1FB]/80 transition-all duration-150 ease-out"
-          style={{
-            left: selRect.left,
-            top: selRect.top,
-            width: selRect.width,
-            height: selRect.height,
-          }}
-          aria-hidden="true"
-        >
-          <span className="absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-          <span className="absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-          <span className="absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-          <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-          <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[10px] leading-none whitespace-nowrap">
-            {selRect.width} × {selRect.height}
-          </span>
-        </div>
-      )}
+      {/* Dynamic Figma Selection Box (mix-blend-difference inverts cleanly to dark ink over #E8E6F0/#EDECF1) */}
+      {(selRect || stageBox) && (() => {
+        const activeBox = selRect ?? stageBox!;
+        const isStageCard = !selRect && !!stageBox;
+        const handleStyle = pointerDown
+          ? "bg-[#B4A1FB] border-[#B4A1FB]"
+          : "bg-black border-white";
+        return (
+          <div
+            ref={selRef}
+            className={`hidden md:block fixed pointer-events-none z-[115] border border-white mix-blend-difference ${
+              isStageCard ? "" : "transition-all duration-150 ease-out"
+            }`}
+            style={{
+              left: activeBox.left,
+              top: activeBox.top,
+              width: activeBox.width,
+              height: activeBox.height,
+            }}
+            aria-hidden="true"
+          >
+            <span className={`absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] border ${handleStyle}`} />
+            <span className={`absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] border ${handleStyle}`} />
+            <span className={`absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] border ${handleStyle}`} />
+            <span className={`absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] border ${handleStyle}`} />
+            <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-white text-black font-mono font-semibold text-[10px] tabular-nums leading-none whitespace-nowrap">
+              {activeBox.width} × {activeBox.height}
+            </span>
+          </div>
+        );
+      })()}
 
-      {/* Sliding Cursor Pill Label */}
+      {/* Sliding Cursor Pill Label (hidden over 3D card frame so W×H pill stays clean) */}
       <div
         ref={labelRef}
         className={`hidden md:block fixed top-0 left-0 pointer-events-none z-[121] overflow-hidden transition-opacity duration-200 ${
-          cursorLabel ? "opacity-100" : "opacity-0"
+          cursorLabel && !(stageBox && !selRect) ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"
       >
-        <div className="bg-[#EDECF1] text-[#0B0911] font-mono text-[10.5px] font-medium uppercase tracking-[0.1em] px-2.5 py-1 whitespace-nowrap">
-          {cursorLabel}
+        <div className="inline-flex items-center gap-2 bg-[#EDECF1] text-[#0B0911] font-mono text-[10.5px] font-bold uppercase tracking-[0.1em] px-2.5 py-1 whitespace-nowrap shadow-md">
+          <span className="w-[6px] h-[6px] bg-[#B4A1FB] shrink-0" />
+          <span>{cursorLabel}</span>
         </div>
       </div>
     </>

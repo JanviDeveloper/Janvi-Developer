@@ -27,118 +27,383 @@ const CATEGORIES: Array<"ALL" | WorkCategory> = [
   "TECH & SERVICES",
 ];
 
-function ProjectSingleVisual({ project }: { project: ProjectItem }) {
-  return (
-    <div className="relative w-full h-full bg-[#090711] overflow-hidden">
-      <img
-        src={project.image}
-        alt={`${project.title} — ${project.type}`}
-        className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0C0815]/80 via-[#0C0815]/10 to-[#0C0815]/30 pointer-events-none" />
-      <div className="wk-tag absolute top-4 left-4 z-20 px-2.5 py-1 bg-[#0C0815]/85 border border-[#EDECF1]/25 font-mono text-[10.5px] uppercase tracking-[0.1em] text-[#EDECF1]">
-        {project.tag}
-      </div>
-      <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 pointer-events-none">
-        <div>
-          <div className="mono text-[10px] text-[#B4A1FB] mb-1">
-            {project.category}
-          </div>
-          <div className="font-display font-black uppercase text-xl md:text-3xl tracking-[-0.03em] text-[#EDECF1]">
-            {project.title}
-          </div>
-        </div>
-        <span className="mono text-[10px] bg-[#0C0815]/85 px-2.5 py-1 border border-[#EDECF1]/30 text-[#EDECF1] shrink-0">
-          {project.domain}
-        </span>
-      </div>
-    </div>
-  );
+function wrapAngle(a: number): number {
+  let res = a % (Math.PI * 2);
+  if (res > Math.PI) res -= Math.PI * 2;
+  if (res < -Math.PI) res += Math.PI * 2;
+  return res;
 }
 
 /**
- * Reference Screenshot 2: 5-card curved 3D horizontal fan with rounded corners + mirror floor reflection
- * used on the lead showcase card (01 / 06).
+ * 3D Concave Cylindrical Rotating Carousel (matching reference FIG. 01 — Vetsocial)
+ * - Continuous rAF physics loop with center-easing cruise speed
+ * - Mirror floor reflection (-webkit-box-reflect) + lavender radial floor glow
+ * - Pointer parallax tilt, individual card hover snap/pop, and drag-to-spin momentum
  */
-function ProjectFanShowcase({
+function ProjectCarousel3D({
   project,
-  featuredIndex,
+  onSuppressClick,
 }: {
   project: ProjectItem;
-  featuredIndex: number;
+  onSuppressClick: () => void;
 }) {
-  const [activeOffset, setActiveOffset] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const shadeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const sheenRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Pick 5 real project images centered around this project
-  const fanSlides = useMemo(() => {
-    const pIdx = ALL_WORK_PROJECTS.findIndex((p) => p.id === project.id);
-    const total = ALL_WORK_PROJECTS.length;
-    return [-2, -1, 0, 1, 2].map((delta) => {
-      const idx = (pIdx + delta + total) % total;
-      return ALL_WORK_PROJECTS[idx];
+  const slides = useMemo(() => {
+    const startIdx = Math.max(
+      0,
+      ALL_WORK_PROJECTS.findIndex((p) => p.id === project.id)
+    );
+    const count = 15;
+    return Array.from({ length: count }, (_, i) => {
+      return ALL_WORK_PROJECTS[(startIdx + i) % ALL_WORK_PROJECTS.length];
     });
   }, [project.id]);
 
-  // Keep project's own card centered; cycle only while hovering the showcase frame
-  const [hoveredFan, setHoveredFan] = useState(false);
+  const [centeredIdx, setCenteredIdx] = useState(0);
+  const [dragging, setDragging] = useState(false);
 
+  const angleRef = useRef(0);
+  const velRef = useRef(0);
+  const hoverCardRef = useRef(-1);
+  const popRefs = useRef<number[]>(slides.map(() => 0));
+  const dwellUntilRef = useRef(0);
+  const pointerRef = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
+  const sizeRef = useRef({ w: 680, h: 440 });
+  const visibleRef = useRef(true);
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    lastX: 0,
+    lastT: 0,
+    moved: false,
+    lastVel: 0,
+  });
+
+  // Track size & visibility so physics stay accurate and pause offscreen
   useEffect(() => {
-    if (!hoveredFan) {
-      setActiveOffset(0);
-      return;
+    const el = rootRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        sizeRef.current = { w: rect.width, h: rect.height };
+      }
+    };
+    updateSize();
+
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visibleRef.current = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, []);
+
+  // Main 60fps cylindrical physics & 3D projection loop
+  useEffect(() => {
+    const total = slides.length;
+    const step = (Math.PI * 2) / total;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lastTime = performance.now();
+    let rafId = 0;
+    let lastReportedIdx = -1;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!visibleRef.current) {
+        lastTime = now;
+        return;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const { w, h } = sizeRef.current;
+      const cardH = Math.max(175, Math.min(310, h * 0.62));
+      const cardW = cardH * 0.62;
+      const radius = Math.max(w * 0.7, cardH * 0.5625 * 3.2);
+      const perspective = Math.round(radius * 1.15);
+
+      if (rootRef.current) {
+        rootRef.current.style.perspective = `${perspective}px`;
+        rootRef.current.style.perspectiveOrigin = `50% ${Math.round(h * 0.49)}px`;
+      }
+
+      // Pointer parallax tilt on stage
+      pointerRef.current.sx += (pointerRef.current.x - pointerRef.current.sx) * 0.08;
+      pointerRef.current.sy += (pointerRef.current.y - pointerRef.current.sy) * 0.08;
+      if (stageRef.current) {
+        const tiltY = pointerRef.current.sx * 7;
+        const tiltX = -pointerRef.current.sy * 5;
+        stageRef.current.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(
+          2
+        )}deg)`;
+      }
+
+      // Physics update (when not actively dragging)
+      if (!dragStateRef.current.active) {
+        const hIdx = hoverCardRef.current;
+        if (hIdx >= 0) {
+          // Spring lock onto hovered card
+          const targetAngle = angleRef.current + wrapAngle(hIdx * step - angleRef.current);
+          velRef.current += (34 * (targetAngle - angleRef.current) - 9.5 * velRef.current) * dt;
+          angleRef.current += velRef.current * dt;
+        } else if (now < dwellUntilRef.current) {
+          // Spring settle to nearest slot after drag release
+          const nearest = Math.round(angleRef.current / step) * step;
+          velRef.current += (28 * (nearest - angleRef.current) - 8.5 * velRef.current) * dt;
+          angleRef.current += velRef.current * dt;
+        } else if (!reducedMotion) {
+          // Continuous auto-rotation easing gently through center
+          const nearestDelta = wrapAngle(
+            Math.round(angleRef.current / step) * step - angleRef.current
+          );
+          const easeWave = 0.2 + 0.8 * Math.pow(Math.sin((Math.PI * nearestDelta) / step), 2);
+          const targetVel = 0.3 * step * easeWave;
+          velRef.current += (targetVel - velRef.current) * Math.min(1, dt * 4.5);
+          angleRef.current += velRef.current * dt;
+        }
+      }
+
+      // Find nearest centered slide index for bottom-left badge
+      const normAngle = ((angleRef.current % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const nearestIdx = Math.round(normAngle / step) % total;
+      if (nearestIdx !== lastReportedIdx) {
+        lastReportedIdx = nearestIdx;
+        setCenteredIdx(nearestIdx);
+      }
+
+      // Position & shade each card on the concave cylinder
+      for (let i = 0; i < total; i++) {
+        const cardEl = cardRefs.current[i];
+        if (!cardEl) continue;
+
+        const g = wrapAngle(i * step - angleRef.current);
+        const absG = Math.abs(g);
+
+        if (absG > 1.32) {
+          cardEl.style.visibility = "hidden";
+          cardEl.style.opacity = "0";
+          cardEl.style.pointerEvents = "none";
+          continue;
+        }
+
+        const isHovered = hoverCardRef.current === i;
+        const targetPop = isHovered ? cardH * 0.095 : 0;
+        popRefs.current[i] += (targetPop - popRefs.current[i]) * 0.16;
+        const popZ = popRefs.current[i];
+
+        const x = Math.sin(g) * radius;
+        const z = (1 - Math.cos(g)) * radius + popZ;
+
+        cardEl.style.visibility = "visible";
+        cardEl.style.width = `${cardW.toFixed(1)}px`;
+        cardEl.style.height = `${cardH.toFixed(1)}px`;
+        cardEl.style.marginLeft = `${(-cardW / 2).toFixed(1)}px`;
+        cardEl.style.marginTop = `${(-cardH * 0.56).toFixed(1)}px`;
+        cardEl.style.transform = `translate3d(${x.toFixed(1)}px, 0px, ${z.toFixed(
+          1
+        )}px) rotateY(${(-g).toFixed(4)}rad)`;
+        cardEl.style.zIndex = String(Math.round(50 - absG * 18 + (isHovered ? 16 : 0)));
+        cardEl.style.pointerEvents = "auto";
+
+        const neighborDim = hoverCardRef.current >= 0 && !isHovered ? 0.65 : 1;
+        const edgeAlpha = Math.max(0, 1 - Math.max(0, absG - 0.92) / 0.4);
+        cardEl.style.opacity = (edgeAlpha * neighborDim).toFixed(3);
+
+        const shadeEl = shadeRefs.current[i];
+        if (shadeEl) {
+          const shadeOp = isHovered ? 0.05 : Math.min(0.75, absG * 0.58);
+          shadeEl.style.opacity = shadeOp.toFixed(3);
+        }
+
+        const sheenEl = sheenRefs.current[i];
+        if (sheenEl) {
+          sheenEl.style.transform = `translateX(${(-g * 55).toFixed(1)}%) skewX(-18deg)`;
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [slides]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      moved: false,
+      lastVel: 0,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    pointerRef.current.x = (e.clientX - rect.left) / rect.width - 0.5;
+    pointerRef.current.y = (e.clientY - rect.top) / rect.height - 0.5;
+
+    const ds = dragStateRef.current;
+    if (!ds.active) return;
+
+    const dxTotal = e.clientX - ds.startX;
+    if (Math.abs(dxTotal) > 5) {
+      if (!ds.moved) {
+        ds.moved = true;
+        setDragging(true);
+      }
     }
-    const id = window.setInterval(() => {
-      setActiveOffset((v) => (v + 1) % 5);
-    }, 2400);
-    return () => window.clearInterval(id);
-  }, [hoveredFan]);
+
+    if (ds.moved) {
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - ds.lastT) / 1000);
+      const dx = e.clientX - ds.lastX;
+      const { w, h } = sizeRef.current;
+      const cardH = Math.max(175, Math.min(310, h * 0.62));
+      const radius = Math.max(w * 0.7, cardH * 0.5625 * 3.2);
+      const dAngle = -dx / radius;
+
+      angleRef.current += dAngle;
+      ds.lastVel = Math.max(-3.2, Math.min(3.2, dAngle / dt));
+      ds.lastX = e.clientX;
+      ds.lastT = now;
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const ds = dragStateRef.current;
+    if (!ds.active) return;
+    ds.active = false;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer already released
+    }
+
+    if (ds.moved) {
+      velRef.current = ds.lastVel;
+      dwellUntilRef.current = performance.now() + 1600;
+      onSuppressClick();
+      setDragging(false);
+    }
+  };
+
+  const handlePointerLeave = () => {
+    hoverCardRef.current = -1;
+    pointerRef.current.x = 0;
+    pointerRef.current.y = 0;
+  };
+
+  const currentSlide = slides[centeredIdx] ?? project;
 
   return (
     <div
-      className="relative w-full h-full bg-[#090612] flex flex-col items-center justify-center overflow-hidden px-3 md:px-6"
-      onPointerEnter={() => setHoveredFan(true)}
-      onPointerLeave={() => setHoveredFan(false)}
+      ref={rootRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onPointerLeave={handlePointerLeave}
+      className={`cc relative w-full h-full bg-[#090612] overflow-hidden select-none ${
+        dragging ? "cursor-grabbing" : "cursor-grab"
+      }`}
     >
-      {/* Ambient top-center night violet stage glow */}
+      {/* Top night-violet ambient stage glow */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(ellipse 75% 58% at 50% 34%, rgba(56, 31, 108, 0.55) 0%, rgba(16, 10, 29, 0.92) 60%, #07050D 100%)",
+            "radial-gradient(ellipse 75% 58% at 50% 34%, rgba(56, 31, 108, 0.48) 0%, rgba(16, 10, 29, 0.92) 60%, #07050D 100%)",
         }}
       />
 
-      {/* Curved 3D Fan of 5 Website Cards */}
+      {/* Lavender floor glow under reflected cards */}
       <div
-        className="relative z-10 w-full h-[68%] flex items-center justify-center"
-        style={{ perspective: "1300px" }}
+        className="absolute inset-x-0 bottom-0 h-[34%] pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 55% at 50% 35%, rgba(180, 161, 251, 0.14) 0%, transparent 72%)",
+        }}
+      />
+
+      {/* 3D Cylindrical Stage */}
+      <div
+        ref={stageRef}
+        className="cc-stage absolute left-1/2 top-[48%] w-0 h-0"
+        style={{ transformStyle: "preserve-3d" }}
       >
-        {fanSlides.map((slide, idx) => {
-          const rawPos = ((idx - activeOffset + 5) % 5) - 2; // -2 .. +2
-          const abs = Math.abs(rawPos);
-          const isCenter = rawPos === 0;
-          return (
+        {slides.map((slide, idx) => (
+          <div
+            key={`${slide.id}-${idx}`}
+            ref={(el) => {
+              cardRefs.current[idx] = el;
+            }}
+            onPointerEnter={() => {
+              hoverCardRef.current = idx;
+            }}
+            onPointerLeave={() => {
+              if (hoverCardRef.current === idx) hoverCardRef.current = -1;
+            }}
+            className="cc-p absolute left-0 top-0"
+            style={{
+              backfaceVisibility: "hidden",
+              transformStyle: "preserve-3d",
+            }}
+          >
             <div
-              key={`${slide.id}-${idx}`}
-              className="absolute w-[48%] md:w-[34%] aspect-[4/5] rounded-[12px] overflow-hidden border transition-all duration-700 ease-out shadow-2xl bg-[#110D1D]"
+              className="cc-f relative w-full h-full rounded-[12px] overflow-hidden bg-[#110D1D]"
               style={{
-                borderColor: isCenter
-                  ? "rgba(237, 236, 241, 0.42)"
-                  : "rgba(237, 236, 241, 0.16)",
-                transform: `translateX(${rawPos * 62}%) translateZ(${
-                  -abs * 75
-                }px) rotateY(${rawPos * -11}deg) scale(${1 - abs * 0.08})`,
-                zIndex: 10 - abs,
-                opacity: 1 - abs * 0.14,
+                boxShadow: "0 0 0 1px rgba(237, 236, 241, 0.16), 0 30px 60px rgba(0, 0, 0, 0.55)",
+                WebkitBoxReflect:
+                  "below 12px linear-gradient(transparent 64%, rgba(0, 0, 0, 0.24))",
               }}
             >
               <img
                 src={slide.image}
                 alt={slide.title}
-                className="w-full h-full object-cover object-top"
+                draggable={false}
+                className="w-full h-full object-cover object-top pointer-events-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#090612]/90 via-transparent to-[#090612]/35" />
-              <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between font-mono text-[8.5px] text-[#EDECF1]/85">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#090612]/90 via-transparent to-[#090612]/30 pointer-events-none" />
+
+              {/* Specular diagonal sheen */}
+              <div
+                ref={(el) => {
+                  sheenRefs.current[idx] = el;
+                }}
+                className="absolute inset-y-0 -left-1/2 w-[70%] pointer-events-none opacity-20"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent, rgba(237, 236, 241, 0.35), transparent)",
+                }}
+              />
+
+              {/* Angle vignette shade */}
+              <div
+                ref={(el) => {
+                  shadeRefs.current[idx] = el;
+                }}
+                className="absolute inset-0 bg-[#07050D] pointer-events-none"
+              />
+
+              <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between font-mono text-[8.5px] text-[#EDECF1]/85 pointer-events-none">
                 <span className="px-1.5 py-0.5 bg-[#0C0815]/80 border border-[#EDECF1]/20">
                   {slide.num}
                 </span>
@@ -146,7 +411,8 @@ function ProjectFanShowcase({
                   {slide.category.split(" ")[0]}
                 </span>
               </div>
-              <div className="absolute bottom-3 left-3 right-3">
+
+              <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
                 <div className="font-display font-black uppercase text-[12px] md:text-[15px] leading-[0.95] text-[#EDECF1] truncate">
                   {slide.title}
                 </div>
@@ -155,49 +421,443 @@ function ProjectFanShowcase({
                 </div>
               </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
-      {/* Glossy Mirror Floor Reflection (matching Screenshot 2) */}
+      {/* Left/Right soft edge vignette */}
       <div
-        className="relative z-10 w-full h-[18%] flex items-start justify-center overflow-hidden pointer-events-none opacity-30 -mt-1"
+        className="absolute inset-0 pointer-events-none z-10"
         style={{
-          maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)",
-          WebkitMaskImage:
-            "linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)",
+          background:
+            "linear-gradient(to right, #0C0815 0%, transparent 14%, transparent 86%, #0C0815 100%)",
         }}
-      >
-        {fanSlides.map((slide, idx) => {
-          const rawPos = ((idx - activeOffset + 5) % 5) - 2;
-          const abs = Math.abs(rawPos);
-          return (
-            <div
-              key={`ref-${slide.id}-${idx}`}
-              className="absolute w-[48%] md:w-[34%] aspect-[4/5] rounded-[12px] overflow-hidden transition-all duration-700 ease-out"
-              style={{
-                transform: `translateX(${rawPos * 62}%) scaleY(-0.55) scaleX(${
-                  1 - abs * 0.08
-                })`,
-                transformOrigin: "top center",
-                filter: "blur(2px)",
-              }}
-            >
-              <img
-                src={slide.image}
-                alt=""
-                className="w-full h-full object-cover object-top"
-              />
-            </div>
-          );
-        })}
-      </div>
+      />
 
-      {/* Bottom-left live domain & counter pill (like "Airback / ad 01 of 21") */}
-      <div className="absolute bottom-4 left-4 z-20 px-2.5 py-1 bg-[#0C0815]/90 border border-[#EDECF1]/20 font-mono text-[10.5px] text-[#EDECF1]">
-        {project.domain} / 0{featuredIndex + 1} of 06
+      {/* Bottom-left live reel pill */}
+      <div className="absolute bottom-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[10px] text-[#EDECF1] pointer-events-none">
+        {currentSlide.title} / {String(centeredIdx + 1).padStart(2, "0")} of{" "}
+        {String(slides.length).padStart(2, "0")}
       </div>
     </div>
+  );
+}
+
+/**
+ * 3D Oscillating Browser Window Rig (matching reference FIG. 03 — Fabio Capri)
+ */
+function ProjectBrowser3D({ project }: { project: ProjectItem }) {
+  const rigRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = rigRef.current;
+    if (!el) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { rotateY: -15, rotateX: 8 },
+        {
+          rotateY: -6,
+          rotateX: 10,
+          duration: 6.5,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        }
+      );
+    });
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <div
+      className="relative w-full h-full bg-[#090612] flex items-center justify-center overflow-hidden p-6 md:p-10"
+      style={{ perspective: "1200px" }}
+    >
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(circle at 55% 45%, rgba(180, 161, 251, 0.18) 0%, #090612 68%)",
+        }}
+      />
+
+      <div
+        ref={rigRef}
+        className="relative z-10 w-[88%] max-w-[660px] rounded-[10px] overflow-hidden border border-[#EDECF1]/25 bg-[#120D1E] shadow-[0_32px_70px_rgba(0,0,0,0.7)]"
+        style={{ transformStyle: "preserve-3d" }}
+      >
+        {/* Browser Chrome Header */}
+        <div className="flex items-center justify-between px-3.5 py-2.5 bg-[#171126] border-b border-[#EDECF1]/15">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EDECF1]/30" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EDECF1]/20" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#B4A1FB]/60" />
+          </div>
+          <div className="px-3 py-0.5 rounded bg-[#0C0815]/80 font-mono text-[9.5px] text-[#A4A2A9] truncate max-w-[60%]">
+            {project.domain}
+          </div>
+          <div className="font-mono text-[9px] text-[#B4A1FB]">LIVE</div>
+        </div>
+
+        <div className="aspect-[16/10] w-full overflow-hidden bg-[#0C0815]">
+          <img
+            src={project.image}
+            alt={project.title}
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
+      </div>
+
+      <div className="absolute bottom-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[10px] text-[#EDECF1]">
+        {project.domain} / Live Website
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 3D Oscillating Multi-Screen Rig (matching reference FIG. 04 — Explore)
+ */
+function ProjectPhones3D({ project }: { project: ProjectItem }) {
+  const rigRef = useRef<HTMLDivElement>(null);
+  const neighbors = useMemo(() => {
+    const idx = Math.max(0, ALL_WORK_PROJECTS.findIndex((p) => p.id === project.id));
+    return [
+      ALL_WORK_PROJECTS[(idx + 1) % ALL_WORK_PROJECTS.length],
+      project,
+      ALL_WORK_PROJECTS[(idx + 2) % ALL_WORK_PROJECTS.length],
+    ];
+  }, [project]);
+
+  useEffect(() => {
+    const el = rigRef.current;
+    if (!el) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el,
+        { rotateY: -12, rotateX: 6 },
+        {
+          rotateY: 12,
+          rotateX: 5,
+          duration: 4.4,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        }
+      );
+    });
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <div
+      className="relative w-full h-full bg-[#090612] flex items-center justify-center overflow-hidden"
+      style={{ perspective: "1100px" }}
+    >
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 45%, rgba(180, 161, 251, 0.2) 0%, #090612 70%)",
+        }}
+      />
+
+      <div
+        ref={rigRef}
+        className="relative z-10 flex items-center justify-center w-full h-[78%]"
+        style={{ transformStyle: "preserve-3d" }}
+      >
+        {/* Left angled screen */}
+        <div
+          className="hidden sm:block w-[27%] aspect-[9/16] rounded-[16px] overflow-hidden border border-[#EDECF1]/25 bg-[#120D1E] shadow-2xl"
+          style={{
+            transform: "translateX(-18%) translateZ(-70px) rotateY(24deg)",
+          }}
+        >
+          <img
+            src={neighbors[0].image}
+            alt={neighbors[0].title}
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
+
+        {/* Center hero screen */}
+        <div
+          className="w-[46%] sm:w-[31%] aspect-[9/16] rounded-[18px] overflow-hidden border border-[#EDECF1]/45 bg-[#120D1E] shadow-[0_28px_60px_rgba(0,0,0,0.75)]"
+          style={{
+            transform: "translateZ(30px)",
+          }}
+        >
+          <img
+            src={neighbors[1].image}
+            alt={neighbors[1].title}
+            className="w-full h-full object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#090612]/80 via-transparent to-transparent" />
+        </div>
+
+        {/* Right angled screen */}
+        <div
+          className="hidden sm:block w-[27%] aspect-[9/16] rounded-[16px] overflow-hidden border border-[#EDECF1]/25 bg-[#120D1E] shadow-2xl"
+          style={{
+            transform: "translateX(18%) translateZ(-70px) rotateY(-24deg)",
+          }}
+        >
+          <img
+            src={neighbors[2].image}
+            alt={neighbors[2].title}
+            className="w-full h-full object-cover object-top"
+          />
+        </div>
+
+        {/* Floating metric popup card */}
+        <div
+          className="hidden md:flex flex-col gap-0.5 px-3 py-2 bg-[#140C23]/95 border border-[#B4A1FB]/60 shadow-xl"
+          style={{
+            position: "absolute",
+            right: "14%",
+            top: "18%",
+            transform: "translateZ(95px)",
+          }}
+        >
+          <span className="font-mono text-[8.5px] text-[#B4A1FB] uppercase">
+            {project.metrics[0]?.label ?? "STATUS"}
+          </span>
+          <span className="font-display font-black text-sm text-[#EDECF1]">
+            {project.metrics[0]?.value ?? "LIVE"}
+          </span>
+        </div>
+      </div>
+
+      <div className="absolute bottom-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[10px] text-[#EDECF1]">
+        {project.title} / Multi-Screen System
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Kinetic Single Showcase for Editorial / Brand / Film Cards
+ */
+function ProjectSingleVisual({ project }: { project: ProjectItem }) {
+  return (
+    <div className="relative w-full h-full bg-[#090711] overflow-hidden">
+      <img
+        src={project.image}
+        alt={`${project.title} — ${project.type}`}
+        className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0C0815]/85 via-[#0C0815]/10 to-[#0C0815]/30 pointer-events-none" />
+      <div className="absolute bottom-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[10px] text-[#EDECF1]">
+        {project.domain} / {project.tag}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Individual Selected Work Card Wrapper with live Figma Frame, Corner Handles & Dimensions Badge
+ */
+function WorkShowcaseCard({
+  project,
+  idx,
+  onOpenProject,
+}: {
+  project: ProjectItem;
+  idx: number;
+  onOpenProject: (project: ProjectItem) => void;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ w: 558, h: 440 });
+  const suppressClickUntilRef = useRef(0);
+  const isEven = idx % 2 === 1;
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        setDims({ w: Math.round(r.width), h: Math.round(r.height) });
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const handleFrameMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = frameRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ry = (e.clientY - rect.top) / rect.height - 0.5;
+    gsap.to(el, {
+      rotateY: rx * 6,
+      rotateX: -ry * 5,
+      transformPerspective: 1400,
+      duration: 0.65,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  };
+
+  const handleFrameLeave = () => {
+    const el = frameRef.current;
+    if (!el) return;
+    gsap.to(el, {
+      rotateY: 0,
+      rotateX: 0,
+      transformPerspective: 1400,
+      duration: 0.75,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  };
+
+  const handleOpen = () => {
+    if (performance.now() < suppressClickUntilRef.current) return;
+    soundEngine.playTick(620, 0.04);
+    onOpenProject(project);
+  };
+
+  const renderMedia = () => {
+    if (idx === 0 || project.mediaKind === "carousel") {
+      return (
+        <ProjectCarousel3D
+          project={project}
+          onSuppressClick={() => {
+            suppressClickUntilRef.current = performance.now() + 250;
+          }}
+        />
+      );
+    }
+    if (idx === 2 || project.mediaKind === "sola") {
+      return <ProjectBrowser3D project={project} />;
+    }
+    if (project.mediaKind === "phones") {
+      return <ProjectPhones3D project={project} />;
+    }
+    return <ProjectSingleVisual project={project} />;
+  };
+
+  return (
+    <article
+      id={`wk-${project.id}`}
+      className="wk-item sticky top-0 min-h-[100vh] w-full flex items-center overflow-hidden border-t border-[#EDECF1]/12"
+      style={{ backgroundColor: project.tint }}
+    >
+      <div className="wk-shade absolute inset-0 bg-[#040306] opacity-0 pointer-events-none z-30" />
+
+      <div className="wk-inner relative z-10 w-full px-[var(--m)] py-20 md:pt-20 md:pb-24 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-[2.2vw] items-center origin-center will-change-transform">
+        {/* Media Frame (8 Cols) with External Figma Header, Selection Handles & Dimension Pill */}
+        <div
+          className={`${
+            isEven ? "md:col-span-8 md:order-1" : "md:col-span-8 md:order-2"
+          } order-1`}
+        >
+          <div className="group/wk relative">
+            {/* FIG. XX — Title label above top-left */}
+            <div className="wk-tag font-mono text-[11px] tracking-[0.08em] text-[#A4A2A9] group-hover/wk:text-[#EDECF1] transition-colors mb-2.5">
+              FIG. {String(idx + 1).padStart(2, "0")} — {project.title}
+            </div>
+
+            <div
+              ref={frameRef}
+              role="button"
+              tabIndex={0}
+              data-cursor-box="true"
+              data-own-figma-box="true"
+              data-cursor-label="OPEN →"
+              onClick={handleOpen}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleOpen();
+                }
+              }}
+              onPointerMove={handleFrameMove}
+              onPointerLeave={handleFrameLeave}
+              className="wk-frame group relative w-full h-[320px] md:h-[min(70vh,46vw)] border border-[#EDECF1]/16 overflow-visible cursor-pointer"
+            >
+              <div className="wk-par w-full h-full overflow-hidden">{renderMedia()}</div>
+
+              {/* Hover Figma Selection Border + 4 Corner Handles */}
+              <div className="wk-sel hidden md:block absolute -inset-[1px] border border-[#EDECF1]/0 group-hover/wk:border-[#EDECF1]/85 scale-[1.015] group-hover/wk:scale-100 transition-all duration-300 pointer-events-none z-30">
+                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
+                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
+                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
+                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
+              </div>
+
+              {/* Centered Bottom Dimension Badge (e.g. 558 × 440) */}
+              <div className="hidden md:block opacity-0 group-hover/wk:opacity-100 transition-opacity duration-200 absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[#EDECF1] text-[#0B0911] font-mono text-[10px] tabular-nums leading-tight pointer-events-none z-30">
+                {dims.w} × {dims.h}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Project Info (4 Cols) */}
+        <div
+          className={`wk-info flex flex-col justify-center ${
+            isEven ? "md:col-span-4 md:order-2" : "md:col-span-4 md:order-1"
+          } order-2`}
+        >
+          <div className="mono text-[#A4A2A9] mb-3">0{idx + 1} / 06</div>
+
+          <h3 className="wk-title mb-6">{project.title}</h3>
+
+          <div className="border-t border-[var(--line)] pt-5 mb-5 space-y-2.5">
+            <div className="grid grid-cols-[88px_1fr] items-center gap-3 mono text-[10.5px]">
+              <span className="text-[#A4A2A9]/75">TYPE</span>
+              <span className="flex flex-wrap items-center gap-2 text-[#EDECF1]">
+                <span>{project.type}</span>
+                {project.badge && (
+                  <span className="px-2 py-0.5 border border-[#EDECF1]/35 text-[#EDECF1]/85 text-[9.5px]">
+                    {project.badge}
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[88px_1fr] items-start gap-3 mono text-[10.5px]">
+              <span className="text-[#A4A2A9]/75">SERVICES</span>
+              <span className="text-[#EDECF1]/90">{project.services}</span>
+            </div>
+          </div>
+
+          <p className="text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.5] mb-8 max-w-[38ch]">
+            {project.desc}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              className="px-5 py-3 border border-[#EDECF1]/35 bg-transparent text-[#EDECF1] font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors"
+              onClick={() => {
+                soundEngine.playTick(620, 0.04);
+                onOpenProject(project);
+              }}
+            >
+              VIEW CASE →
+            </button>
+
+            <a
+              href={project.liveUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => soundEngine.playTick(560, 0.03)}
+              className="mono text-[#A4A2A9] hover:text-[#B4A1FB] transition-colors"
+            >
+              VISIT LIVE ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -268,18 +928,6 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
     });
   }, [activeCat, query]);
 
-  const handleFrameMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const rx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ry = (e.clientY - rect.top) / rect.height - 0.5;
-    el.style.transform = `perspective(1200px) rotateY(${rx * 10}deg) rotateX(${-ry * 8}deg)`;
-  };
-
-  const handleFrameLeave = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.style.transform = "perspective(1200px) rotateY(0deg) rotateX(0deg)";
-  };
-
   return (
     <section
       id="work"
@@ -328,118 +976,16 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
         </div>
       </div>
 
-      {/* Sticky Stacked Project Cards (Exact Screenshot 2 Layout + 5-Card Curved Fan) */}
+      {/* Sticky Stacked Project Cards */}
       <div ref={stackRef} className="wk-stack relative">
-        {PROJECTS.map((project, idx) => {
-          const isEven = idx % 2 === 1;
-          return (
-            <article
-              key={project.id}
-              id={`wk-${project.id}`}
-              className="wk-item sticky top-0 min-h-[100vh] w-full flex items-center overflow-hidden border-t border-[#EDECF1]/12"
-              style={{ backgroundColor: project.tint }}
-            >
-              <div className="wk-shade absolute inset-0 bg-[#040306] opacity-0 pointer-events-none z-30" />
-
-              <div className="wk-inner relative z-10 w-full px-[var(--m)] py-20 md:pt-20 md:pb-24 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-[2.2vw] items-center origin-center will-change-transform">
-                {/* Media Frame (8 Cols) */}
-                <div
-                  className={`${
-                    isEven ? "md:col-span-8 md:order-1" : "md:col-span-8 md:order-2"
-                  } order-1`}
-                >
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    data-cursor-box="true"
-                    data-cursor-label="VIEW CASE →"
-                    onClick={() => {
-                      soundEngine.playTick(620, 0.04);
-                      onOpenProject(project);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        onOpenProject(project);
-                      }
-                    }}
-                    onPointerMove={handleFrameMove}
-                    onPointerLeave={handleFrameLeave}
-                    className="wk-frame group relative w-full h-[320px] md:h-[min(70vh,46vw)] border border-[#EDECF1]/16 overflow-hidden transition-transform duration-300 ease-out cursor-pointer"
-                  >
-                    <div className="wk-par w-full h-full">
-                      {idx === 0 ? (
-                        <ProjectFanShowcase project={project} featuredIndex={idx} />
-                      ) : (
-                        <ProjectSingleVisual project={project} />
-                      )}
-                    </div>
-
-                    <div className="wk-sel hidden md:block absolute inset-0 border border-white/0 group-hover:border-white/75 transition-colors duration-300 pointer-events-none z-20" />
-                  </div>
-                </div>
-
-                {/* Project Info (4 Cols — Screenshot 2 Metadata Spec Layout) */}
-                <div
-                  className={`wk-info flex flex-col justify-center ${
-                    isEven ? "md:col-span-4 md:order-2" : "md:col-span-4 md:order-1"
-                  } order-2`}
-                >
-                  <div className="mono text-[#A4A2A9] mb-3">0{idx + 1} / 06</div>
-
-                  <h3 className="wk-title mb-6">{project.title}</h3>
-
-                  {/* 1px divider + TYPE / SERVICES rows like Screenshot 2 */}
-                  <div className="border-t border-[var(--line)] pt-5 mb-5 space-y-2.5">
-                    <div className="grid grid-cols-[88px_1fr] items-center gap-3 mono text-[10.5px]">
-                      <span className="text-[#A4A2A9]/75">TYPE</span>
-                      <span className="flex flex-wrap items-center gap-2 text-[#EDECF1]">
-                        <span>{project.type}</span>
-                        {project.badge && (
-                          <span className="px-2 py-0.5 border border-[#EDECF1]/35 text-[#EDECF1]/85 text-[9.5px]">
-                            {project.badge}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-[88px_1fr] items-start gap-3 mono text-[10.5px]">
-                      <span className="text-[#A4A2A9]/75">SERVICES</span>
-                      <span className="text-[#EDECF1]/90">{project.services}</span>
-                    </div>
-                  </div>
-
-                  <p className="text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.5] mb-8 max-w-[38ch]">
-                    {project.desc}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-5">
-                    <button
-                      type="button"
-                      className="px-5 py-3 border border-[#EDECF1]/35 bg-transparent text-[#EDECF1] font-mono text-[11px] uppercase tracking-[0.12em] hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors"
-                      onClick={() => {
-                        soundEngine.playTick(620, 0.04);
-                        onOpenProject(project);
-                      }}
-                    >
-                      VIEW CASE →
-                    </button>
-
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => soundEngine.playTick(560, 0.03)}
-                      className="mono text-[#A4A2A9] hover:text-[#B4A1FB] transition-colors"
-                    >
-                      VISIT LIVE ↗
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+        {PROJECTS.map((project, idx) => (
+          <WorkShowcaseCard
+            key={project.id}
+            project={project}
+            idx={idx}
+            onOpenProject={onOpenProject}
+          />
+        ))}
       </div>
 
       {/* COMPLETE ARCHIVE — ALL 31 LIVE PROJECTS */}

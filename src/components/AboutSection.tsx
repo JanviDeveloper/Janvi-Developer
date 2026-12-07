@@ -219,6 +219,7 @@ export function AboutSection() {
                   {ABOUT_TOOLS.map((t) => (
                     <span
                       key={t}
+                      data-cursor-box="true"
                       className="px-2.5 py-1 border border-[var(--line)] font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#EDECF1]/80 hover:bg-[#EDECF1] hover:text-[#0B0911] hover:border-[#EDECF1] transition-colors cursor-default"
                     >
                       {t}

@@ -172,6 +172,7 @@ export function ServicesSection() {
               return (
                 <div
                   key={`${tool.name}-${idx}`}
+                  data-cursor-box="true"
                   onPointerEnter={() => setHoveredTool(tool.name)}
                   onPointerLeave={() => setHoveredTool(null)}
                   className={`inline-flex items-center gap-5 px-6 md:px-9 transition-opacity duration-300 ${

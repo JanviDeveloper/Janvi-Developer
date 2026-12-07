@@ -436,6 +436,11 @@ html.past-bottom .chrome-scrim--bottom {
   opacity: 1;
 }
 
+html.hud-light .chrome-scrim--top,
+html.hud-light .chrome-scrim--bottom {
+  opacity: 0 !important;
+}
+
 .hud-bottom {
   position: fixed;
   left: 0;
@@ -688,8 +693,8 @@ html.sound-on .hs-bars i:nth-child(4) {
   font-family: var(--f-display);
   font-weight: 900;
   text-transform: uppercase;
-  font-size: clamp(32px, 5vw, 112px);
-  line-height: 0.88;
+  font-size: clamp(28px, 4.1vw, 96px);
+  line-height: 0.9;
   letter-spacing: -0.04em;
   margin: 0;
   overflow-wrap: break-word;
