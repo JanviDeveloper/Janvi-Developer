@@ -793,7 +793,7 @@ html.sound-on .hs-bars i:nth-child(4) {
 .mq-track {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 26s linear infinite;
+  animation: marquee-scroll 135s linear infinite;
 }
 
 /* Services Directional Hover */
