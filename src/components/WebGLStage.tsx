@@ -328,38 +328,40 @@ function drawHeroTypographyCanvas(
       ctx.lineTo(bRight, bBottom - bLen);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
-      ctx.font = '500 10px "JetBrains Mono", monospace';
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText(`[ 02 / ${BRAND.fullName} ]`, blockLeft, bBottom + 18);
-    }
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `900 ${imFontSize}px "Satoshi", sans-serif`;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
+    ctx.font = '500 10px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText("I’M", blockLeft, imBaselineY);
+    ctx.fillText("[ 01 / WORDPRESS & CMS DEVELOPER ]", blockLeft, bBottom + 18);
+  }
 
-    ctx.font = `900 ${nameFontSize}px "Satoshi", sans-serif`;
-    ctx.fillText(displayName, blockLeft, nameBaselineY);
-    ctx.restore();
+  // "I'M"
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `900 ${imFontSize}px "Satoshi", sans-serif`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("I'M", blockLeft, imBaselineY);
 
-    ctx.save();
-    ctx.globalAlpha = heroFade;
-    const introSize = isMobile
-      ? Math.min(18, Math.max(13.5, w * 0.041))
-      : Math.min(28, Math.max(15, w * 0.0155));
-    const introBottom = frame + (isMobile ? 132 : 56);
-    const lineHeight = introSize * 1.22;
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `500 ${introSize}px "Satoshi", sans-serif`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
+  // "JANVI JAVIYA"
+  ctx.font = `900 ${nameFontSize}px "Satoshi", sans-serif`;
+  ctx.fillText(displayName, blockLeft, nameBaselineY);
+  ctx.restore();
 
-    const lines = isMobile
-      ? ["I design brands, films and", "content with human taste,", "at AI speed."]
-      : ["I design brands, films and content", "with human taste, at AI speed."];
+  ctx.save();
+  ctx.globalAlpha = heroFade;
+  const introSize = isMobile
+    ? Math.min(17, Math.max(13, w * 0.038))
+    : Math.min(26, Math.max(14.5, w * 0.0145));
+  const introBottom = frame + (isMobile ? 132 : 56);
+  const lineHeight = introSize * 1.24;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `600 ${introSize}px "Satoshi", sans-serif`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  const lines = isMobile
+    ? ["I BUILD DIGITAL EXPERIENCES.", "ENGINEERED FOR PERFORMANCE."]
+    : ["I BUILD DIGITAL EXPERIENCES.", "ENGINEERED FOR PERFORMANCE."];
 
     lines.forEach((line, i) => {
       const y = h - introBottom - (lines.length - 1 - i) * lineHeight;
@@ -368,31 +370,31 @@ function drawHeroTypographyCanvas(
     ctx.restore();
   }
 
-  // 2. Scroll Phase ("NEXT GEN / CREATIVE." with lavender square period)
+  // 2. Scroll Phase ("THE ART OF / DEVELOPMENT." with lavender square period)
   if (nextGenProgress > 0.01) {
-    let ngSize = isMobile ? w * 0.14 : w * 0.116;
+    let ngSize = isMobile ? w * 0.13 : w * 0.11;
     ctx.font = `900 ${ngSize}px "Satoshi", sans-serif`;
-    const ngW = ctx.measureText("NEXT GEN").width;
-    const crW = ctx.measureText("CREATIVE").width;
+    const ngW = ctx.measureText("THE ART OF").width;
+    const crW = ctx.measureText("DEVELOPMENT").width;
     const maxNgW = isMobile ? w * 0.86 : w * 0.68;
-    const maxCrW = isMobile ? w * 0.80 : w * 0.66;
+    const maxCrW = isMobile ? w * 0.80 : w * 0.65;
     const scaleFit = Math.min(1, maxNgW / Math.max(1, ngW), maxCrW / Math.max(1, crW));
     ngSize *= scaleFit;
 
     const ngFont = `900 ${ngSize}px "Satoshi", sans-serif`;
     const x1 = isMobile ? margin : w * 0.032;
-    const x2 = isMobile ? margin : w * 0.145;
+    const x2 = isMobile ? margin : w * 0.115;
     const y1 = isMobile ? h * 0.34 : h * 0.43;
     const y2 = y1 + ngSize * 0.84;
 
-    drawClippedLine(ctx, "NEXT GEN", x1, y1, ngFont, "#FFFFFF", nextGenProgress, ngSize);
-    drawClippedLine(ctx, "CREATIVE", x2, y2, ngFont, "#FFFFFF", nextGenProgress, ngSize);
+    drawClippedLine(ctx, "THE ART OF", x1, y1, ngFont, "#FFFFFF", nextGenProgress, ngSize);
+    drawClippedLine(ctx, "DEVELOPMENT", x2, y2, ngFont, "#FFFFFF", nextGenProgress, ngSize);
 
-    // Solid lavender square period (encoded as #7E5BFF / #B4A1FB so shader keeps it lavender)
+    // Solid lavender square period
     if (nextGenProgress > 0.2) {
       ctx.save();
       ctx.font = ngFont;
-      const crWidth = ctx.measureText("CREATIVE").width;
+      const crWidth = ctx.measureText("DEVELOPMENT").width;
       const dotSize = Math.max(10, ngSize * 0.175);
       const dotX = x2 + crWidth + dotSize * 0.26;
       const dotY = y2 - dotSize + (1 - nextGenProgress) * ngSize * 1.1;
@@ -407,21 +409,21 @@ function drawHeroTypographyCanvas(
     }
   }
 
-  // 3. Discipline Phase ("AI DESIGNER" inverted cleanly across centered dark silhouette)
+  // 3. Discipline Phase ("WEB DEVELOPER" inverted cleanly across centered dark silhouette)
   if (aiDesignerProgress > 0.01) {
-    let aiSize = isMobile ? w * 0.15 : w * 0.136;
+    let aiSize = isMobile ? w * 0.14 : w * 0.125;
     ctx.font = `900 ${aiSize}px "Satoshi", sans-serif`;
-    const aiW = ctx.measureText("AI DESIGNER").width;
+    const aiW = ctx.measureText("WEB DEVELOPER").width;
     const maxAiW = w * 0.86;
     if (aiW > maxAiW && aiW > 0) {
       aiSize *= maxAiW / aiW;
     }
     const aiFont = `900 ${aiSize}px "Satoshi", sans-serif`;
     ctx.font = aiFont;
-    const finalW = ctx.measureText("AI DESIGNER").width;
+    const finalW = ctx.measureText("WEB DEVELOPER").width;
     const aiX = (w - finalW) * 0.5;
     const aiY = h * 0.58 + aiSize * 0.22;
-    drawClippedLine(ctx, "AI DESIGNER", aiX, aiY, aiFont, "#FFFFFF", aiDesignerProgress, aiSize);
+    drawClippedLine(ctx, "WEB DEVELOPER", aiX, aiY, aiFont, "#FFFFFF", aiDesignerProgress, aiSize);
   }
 
   ctx.restore();

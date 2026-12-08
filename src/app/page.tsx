@@ -207,6 +207,7 @@ export default function HomePage() {
           setIntroVisible(true);
         }}
         onSeeWork={() => handleNavigate("work")}
+        onConnect={() => handleNavigate("contact")}
         onTitleHover={() => setGlitchCount((c) => c + 1)}
       />
 

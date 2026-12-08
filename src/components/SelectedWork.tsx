@@ -937,21 +937,21 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
       <div className="work-head px-[var(--m)] pt-24 md:pt-32 pb-14">
         <div className="eyebrow mb-8">
           <span className="eyebrow-box">04</span>
-          <span>SELECTED WORK</span>
+          <span>SELECTED PROJECTS</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end">
           <div className="md:col-span-9">
             <h2 id="h-work" className="sec-title">
-              SELECTED
+              THE BUILD
               <br />
-              WORK<span className="sq" />
+              ARCHIVE<span className="sq" />
             </h2>
           </div>
           <div className="md:col-span-3">
             <p className="text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.45] m-0">
-              Selected projects across web, e-commerce, brand and film — plus all{" "}
-              {ALL_WORK_PROJECTS.length} live client websites in the index below.
+              Not just websites. Real digital solutions built from ideas, engineered
+              with precision and developed to deliver meaningful business experiences.
             </p>
           </div>
         </div>

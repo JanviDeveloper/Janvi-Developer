@@ -112,7 +112,7 @@ export function AboutSection() {
               <img
                 src={assetUrl("/images/about-portrait.jpg")}
                 alt={`${BRAND.fullName} editorial portrait`}
-                className="about-fig-img w-full h-full object-cover grayscale contrast-110"
+                className="about-fig-img w-full h-full object-cover object-top grayscale contrast-110"
               />
             </div>
           </div>

@@ -9,16 +9,22 @@ interface HeroIdentityProps {
   disciplineProgress: number; // 0 = Hero, 1 = Discipline
   onWatchFilm: () => void;
   onSeeWork: () => void;
+  onConnect?: () => void;
   onTitleHover?: () => void;
 }
 
-const FOCUS_LABELS = ["/ BRAND IDENTITY", "/ MOTION & FILM", "/ AI CONTENT"];
+const FOCUS_LABELS = [
+  "/ WORDPRESS DEVELOPMENT",
+  "/ CUSTOM BUILDS",
+  "/ CMS & ECOMMERCE",
+];
 
 export function HeroIdentity({
   sectionRef,
   disciplineProgress,
   onWatchFilm,
   onSeeWork,
+  onConnect,
   onTitleHover,
 }: HeroIdentityProps) {
   const [focusIdx, setFocusIdx] = useState(0);
@@ -57,9 +63,9 @@ export function HeroIdentity({
         data-cursor-label={disciplineProgress < 0.35 ? "DRAG" : ""}
       >
         {/* Accessible screen-reader heading & tagline (visually rendered by WebGLStage) */}
-        <h1 className="sr-only">I’M {BRAND.fullName}</h1>
+        <h1 className="sr-only">I&apos;M {BRAND.fullName}</h1>
         <p className="sr-only">
-          I design brands, films and content with human taste, at AI speed.
+          I BUILD DIGITAL EXPERIENCES. ENGINEERED FOR PERFORMANCE.
         </p>
 
         {/* Interactive hover hitbox over the WebGL title for horizontal band glitch */}
@@ -72,7 +78,7 @@ export function HeroIdentity({
         )}
 
         {/* Accessible Discipline Title (visually rendered & dual-tone inverted by WebGLStage) */}
-        <div className="sr-only">AI DESIGNER</div>
+        <div className="sr-only">WEB DEVELOPER</div>
 
         {/* Hero Foreground UI (.hero-ui) */}
         <div
@@ -126,17 +132,21 @@ export function HeroIdentity({
                   onSeeWork();
                 }}
               >
-                <span>SEE THE WORK ↓</span>
+                <span>SEE MY WORK ↓</span>
               </button>
               <button
                 type="button"
                 className="btn--ghost whitespace-nowrap h-[46px] md:h-auto px-3 md:px-[22px] text-[10.5px] md:text-[length:var(--t-label)]"
                 onClick={() => {
                   soundEngine.playTick(680, 0.04);
-                  onWatchFilm();
+                  if (onConnect) {
+                    onConnect();
+                  } else {
+                    onWatchFilm();
+                  }
                 }}
               >
-                <span>▶ WATCH THE FILM</span>
+                <span>LET&apos;S CONNECT ↗</span>
               </button>
             </div>
           </div>
@@ -150,10 +160,12 @@ export function HeroIdentity({
         >
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-8">
             {/* Top-left lede */}
-            <div className="max-w-[16ch]">
+            <div className="max-w-[18ch]">
               <div className="mono text-[#0B0911]/60 mb-3">03 / DISCIPLINE</div>
-              <p className="discipline-lede font-display font-bold text-[#0B0911] text-[clamp(22px,2.2vw,40px)] leading-[1.04] tracking-[-0.025em] m-0">
-                Designed by eye. Scaled with AI.
+              <p className="discipline-lede font-display font-bold text-[#0B0911] text-[clamp(22px,2.2vw,40px)] leading-[1.08] tracking-[-0.025em] m-0">
+                Ideas engineered.
+                <br />
+                Experiences Delivered.
               </p>
             </div>
 

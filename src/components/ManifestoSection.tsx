@@ -8,25 +8,25 @@ import { BRAND, MANIFESTO_TOOLS } from "@/data/portfolio";
 gsap.registerPlugin(ScrollTrigger);
 
 const SCRAMBLE_SYMBOLS = "#%&*+=<>/[]{}_}=?";
-const FAST_TEXT = "THE MACHINES MAKE IT FAST.";
-const PROMPT_TEXT = "Anyone can prompt.";
-const CLICK_TIMES = [5.25, 7.75, 7.87, 13.35, 20.66];
-const DWELL_TIMES = [1.95, 5.5, 9.98, 14.17, 16.6, 20.55];
-const RAW_DURATION = 21.55;
-const DWELL_HOLD = 1.8;
+const FAST_TEXT = "THE MAGIC IS IN THE EXECUTION.";
+const PROMPT_TEXT = "Anyone can build.";
+const CLICK_TIMES = [5.25, 7.75, 7.87, 16.4, 23.71];
+const DWELL_TIMES = [1.95, 5.5, 9.98, 12.5, 17.22, 19.65, 23.6];
+const RAW_DURATION = 24.6;
+const DWELL_HOLD = 1.65;
 const TOTAL_TIMELINE_SPAN = RAW_DURATION + DWELL_TIMES.length * DWELL_HOLD;
 
 /**
- * Maps linear scroll progress [0..1] onto raw timeline time [0..21.55s]
- * pausing 1.8s at each of the 6 dwell beats.
+ * Maps linear scroll progress [0..1] onto raw timeline time [0..24.6s]
+ * pausing at each of the 7 dwell beats.
  */
 function mapScrollToTimeline(progress: number): number {
   let u = Math.max(0, Math.min(1, progress)) * TOTAL_TIMELINE_SPAN;
   let prev = 0;
   for (const dwell of DWELL_TIMES) {
-    const seg = dwell - prev;
-    if (u <= seg) return prev + u;
-    u -= seg;
+    const segLen = dwell - prev;
+    if (u <= segLen) return prev + u;
+    u -= segLen;
     if (u <= DWELL_HOLD) return dwell;
     u -= DWELL_HOLD;
     prev = dwell;
@@ -91,7 +91,6 @@ function sampleUnderlineBezier(u: number): { xNorm: number; yNorm: number } {
   }
   const k = (t - 0.6) / 0.4;
   const ik = 1 - k;
-  // Reflected control point of C(..., 120 21, 180 12) is (240, 3)
   const x =
     ik * ik * ik * 180 +
     3 * ik * ik * k * 240 +
@@ -126,27 +125,27 @@ function getFastScrambleText(revealProgress: number): string {
 export function ManifestoSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
-  const tasteRef = useRef<HTMLSpanElement>(null);
+  const trendsRef = useRef<HTMLSpanElement>(null);
   const lockBtnRef = useRef<HTMLDivElement>(null);
-  const graphicRef = useRef<HTMLSpanElement>(null);
-  const seeRef = useRef<HTMLSpanElement>(null);
-  const goodWordRef = useRef<HTMLSpanElement>(null);
+  const wpWordRef = useRef<HTMLSpanElement>(null);
+  const masterRef = useRef<HTMLSpanElement>(null);
+  const execWordRef = useRef<HTMLSpanElement>(null);
   const endSqRef = useRef<HTMLSpanElement>(null);
 
   const [tlTime, setTlTime] = useState(0);
   const [anchors, setAnchors] = useState({
     w: 1280,
     h: 800,
-    tasteTL: { x: 420, y: 310 },
-    tasteBR: { x: 860, y: 460 },
-    lockCenter: { x: 830, y: 295 },
-    graphicCenter: { x: 640, y: 390 },
-    seeCenter: { x: 780, y: 470 },
-    underlineRect: { x: 260, y: 575, w: 760, h: 26 },
-    endSqCenter: { x: 1080, y: 540 },
+    trendsTL: { x: 460, y: 360 },
+    trendsBR: { x: 880, y: 490 },
+    lockCenter: { x: 850, y: 345 },
+    wpCenter: { x: 640, y: 390 },
+    masterCenter: { x: 740, y: 470 },
+    underlineRect: { x: 240, y: 575, w: 800, h: 26 },
+    endSqCenter: { x: 1090, y: 540 },
   });
 
-  // Track section scroll progress via GSAP ScrollTrigger (matches reference start: "top 55%")
+  // Track section scroll progress via GSAP ScrollTrigger
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -167,18 +166,18 @@ export function ManifestoSection() {
     };
   }, []);
 
-  // Toggle light HUD mode during Beat 05 so top/bottom dark scrims hide cleanly on #EDECF1
-  const isHudLight = tlTime >= 15.0 && tlTime <= 21.0;
+  // Toggle light HUD mode during Beat 06 so top/bottom dark scrims hide cleanly on #EDECF1
+  const isHudLight = tlTime >= 18.0 && tlTime <= 24.05;
   useEffect(() => {
     document.documentElement.classList.toggle("hud-light", isHudLight);
   }, [isHudLight]);
 
   const beat2Mounted = tlTime >= 2.55;
   const beat3Mounted = tlTime >= 6.2;
-  const beat4Mounted = tlTime >= 10.6;
-  const beat5Mounted = tlTime >= 18.05;
+  const beat5Mounted = tlTime >= 13.7;
+  const beat6Mounted = tlTime >= 21.1;
 
-  // Measure DOM anchors inside pinned viewport for accurate cursor / wipe targeting
+  // Measure DOM anchors inside pinned viewport
   useEffect(() => {
     const measure = () => {
       const pin = pinRef.current;
@@ -198,21 +197,21 @@ export function ManifestoSection() {
             }
           : null;
 
-      const tR = rel(tasteRef.current?.getBoundingClientRect());
+      const tR = rel(trendsRef.current?.getBoundingClientRect());
       const lR = rel(lockBtnRef.current?.getBoundingClientRect());
-      const gR = rel(graphicRef.current?.getBoundingClientRect());
-      const sR = rel(seeRef.current?.getBoundingClientRect());
-      const gwR = rel(goodWordRef.current?.getBoundingClientRect());
+      const gR = rel(wpWordRef.current?.getBoundingClientRect());
+      const sR = rel(masterRef.current?.getBoundingClientRect());
+      const gwR = rel(execWordRef.current?.getBoundingClientRect());
       const sqR = rel(endSqRef.current?.getBoundingClientRect());
 
       setAnchors((prev) => ({
         w: pr.width || prev.w,
         h: pr.height || prev.h,
-        tasteTL: tR ? { x: tR.left - 8, y: tR.top - 6 } : prev.tasteTL,
-        tasteBR: tR ? { x: tR.right + 8, y: tR.bottom + 6 } : prev.tasteBR,
+        trendsTL: tR ? { x: tR.left - 8, y: tR.top - 6 } : prev.trendsTL,
+        trendsBR: tR ? { x: tR.right + 8, y: tR.bottom + 6 } : prev.trendsBR,
         lockCenter: lR ? { x: lR.cx, y: lR.cy } : prev.lockCenter,
-        graphicCenter: gR ? { x: gR.cx, y: gR.cy } : prev.graphicCenter,
-        seeCenter: sR ? { x: sR.cx, y: sR.cy } : prev.seeCenter,
+        wpCenter: gR ? { x: gR.cx, y: gR.cy } : prev.wpCenter,
+        masterCenter: sR ? { x: sR.cx, y: sR.cy } : prev.masterCenter,
         underlineRect: gwR
           ? { x: gwR.left, y: gwR.bottom + 4, w: gwR.w, h: Math.max(18, gwR.h * 0.14) }
           : prev.underlineRect,
@@ -228,16 +227,17 @@ export function ManifestoSection() {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [beat2Mounted, beat3Mounted, beat4Mounted, beat5Mounted]);
+  }, [beat2Mounted, beat3Mounted, beat5Mounted, beat6Mounted]);
 
   const { w, h } = anchors;
 
-  // Determine active beat visibility
+  // Determine active beat visibility (6 beats matching Google Doc tabs 5–10)
   const b1Active = tlTime < 2.7;
   const b2Active = tlTime >= 2.55 && tlTime < 6.35;
   const b3Active = tlTime >= 6.2 && tlTime < 10.7;
-  const b4Active = tlTime >= 10.6 && tlTime < 15.6;
-  const b5LightVisible = tlTime >= 14.25 && tlTime <= 21.45;
+  const b4Active = tlTime >= 10.55 && tlTime < 13.85;
+  const b5Active = tlTime >= 13.7 && tlTime < 18.65;
+  const b6LightVisible = tlTime >= 17.3 && tlTime <= 24.5;
 
   // Tool Reel (Beats 01 & 02)
   const rollTools = useMemo(
@@ -254,88 +254,101 @@ export function ManifestoSection() {
   );
   const weekNum = Math.min(52, 1 + Math.round(rollProgress * 51));
 
-  // Beat 01: Words rise in & out
-  const b1Words = ["THE", "TOOLS", "CHANGE", "EVERY", "WEEK."];
-  const b1EbAlpha = tlTime < 2.15 ? easeOutPower2(seg(tlTime, 0.15, 0.5)) : 1 - seg(tlTime, 2.15, 2.5);
+  // Beat 01: THE TRENDS FADE / SKILLS STAY.
+  const b1Line1 = ["THE", "TRENDS", "FADE"];
+  const b1Line2 = ["SKILLS", "STAY."];
+  const b1EbAlpha =
+    tlTime < 2.15 ? easeOutPower2(seg(tlTime, 0.15, 0.5)) : 1 - seg(tlTime, 2.15, 2.5);
 
-  // Beat 02: TASTE DOESN'T. + Marquee + Lock
+  // Beat 02: I DON'T / CHASE TRENDS. + Marquee + Lock
   const b2EbAlpha =
     tlTime < 5.75 ? easeOutPower2(seg(tlTime, 2.6, 2.95)) : 1 - seg(tlTime, 5.75, 6.15);
   const marqP = easeInOutCubic(seg(tlTime, 4.05, 4.75));
   const showMarq = tlTime >= 4.05 && tlTime < 4.78;
-  const isTasteSelected = tlTime >= 4.75 && tlTime < 5.75;
-  const isTasteLocked = tlTime >= 5.25 && tlTime < 6.0;
-  const sq2Scale = tlTime < 5.65 ? easeOutBack(seg(tlTime, 3.6, 3.95)) : 1 - seg(tlTime, 5.65, 5.95);
+  const isTrendsSelected = tlTime >= 4.75 && tlTime < 5.75;
+  const isTrendsLocked = tlTime >= 5.25 && tlTime < 6.0;
+  const sq2Scale =
+    tlTime < 5.65 ? easeOutBack(seg(tlTime, 3.6, 3.95)) : 1 - seg(tlTime, 5.65, 5.95);
 
-  // Beat 03: NEXT GEN CREATIVE / GRAPHIC -> AI / DESIGNER
+  // Beat 03: NEXT GEN DIGITAL ARCHITECT / WORDPRESS / DEVELOPER
   const b3EbAlpha =
     tlTime < 10.1 ? easeOutPower2(seg(tlTime, 6.3, 6.65)) : 1 - seg(tlTime, 10.1, 10.5);
   const b3ExitY = -seg(tlTime, 10.1, 10.55) * 40;
   const b3ExitAlpha = 1 - seg(tlTime, 10.15, 10.55);
-  const graphicIn = easeOutExpo(seg(tlTime, 6.3, 6.95));
-  const designerIn = easeOutExpo(seg(tlTime, 6.45, 7.1));
-  const graphicHighlighted = tlTime >= 7.75 && tlTime < 8.2;
-  const isTypingAI = tlTime >= 8.2 && tlTime < 8.8;
-  const aiWord = tlTime < 8.2 ? "GRAPHIC" : tlTime < 8.45 ? "A" : "AI";
-  const aiIsLavender = tlTime >= 8.8;
-  const aiBoxSelected = tlTime >= 9.05 && tlTime < 10.15;
+  const wpIn = easeOutExpo(seg(tlTime, 6.3, 6.95));
+  const devIn = easeOutExpo(seg(tlTime, 6.45, 7.1));
+  const wpHighlighted = tlTime >= 7.75 && tlTime < 8.15;
+  const isTypingWP = tlTime >= 8.15 && tlTime < 8.85;
+  const wpTypedWord =
+    tlTime < 8.15
+      ? "TEMPLATE"
+      : "WORDPRESS".slice(0, Math.max(1, Math.round(seg(tlTime, 8.15, 8.8) * 9)));
+  const wpIsLavender = tlTime >= 8.85;
+  const wpBoxSelected = tlTime >= 9.05 && tlTime < 10.15;
   const ngcLineP = seg(tlTime, 9.1, 9.85);
-  const ngcChars = "NEXT GEN CREATIVE".split("");
+  const ngcChars = "NEXT GEN DIGITAL ARCHITECT".split("");
   const yearAlpha = seg(tlTime, 9.6, 10.0);
 
-  // Beat 04: > ANYONE CAN PROMPT. FEW CAN SEE.
+  // Beat 04: NO SHORTCUTS. JUST QUALITY. / CUSTOM SOLUTIONS.
   const b4EbAlpha =
-    tlTime < 14.8 ? easeOutPower2(seg(tlTime, 10.7, 11.05)) : 1 - seg(tlTime, 14.8, 15.3);
-  const gtVisible = tlTime >= 10.7;
-  const promptTypedCount = Math.round(seg(tlTime, 10.75, 12.05) * PROMPT_TEXT.length);
-  const b4CaretOn = tlTime >= 10.55 && tlTime <= 12.25;
-  const enterOn = tlTime >= 12.05;
-  const enterHit = tlTime >= 12.25 && tlTime <= 12.7;
-  const fewCanOpacity =
-    tlTime < 12.4
-      ? 0
-      : tlTime < 13.45
-      ? 0.45 * seg(tlTime, 12.4, 13.0)
-      : lerp(0.45, 1, easeOutPower2(seg(tlTime, 13.45, 14.1)));
-  const fewCanBlur = (1 - easeOutPower2(seg(tlTime, 13.45, 14.1))) * 14;
-  const afP = seg(tlTime, 13.35, 14.45);
-  const afScale = 1.4 - easeOutExpo(seg(tlTime, 13.35, 13.85)) * 0.4;
-  const afAlpha = tlTime >= 13.35 && tlTime <= 14.5 ? 1 - seg(tlTime, 13.9, 14.5) : 0;
+    tlTime < 13.2 ? easeOutPower2(seg(tlTime, 10.6, 10.95)) : 1 - seg(tlTime, 13.2, 13.65);
+  const b4QualityIn = easeOutExpo(seg(tlTime, 10.7, 11.35));
+  const b4QualityOut = easeInPower3(seg(tlTime, 13.15, 13.7));
+  const b4SqScale =
+    tlTime < 13.15 ? easeOutBack(seg(tlTime, 11.4, 11.8)) : 1 - seg(tlTime, 13.15, 13.55);
 
-  // Beat 05: Light Circle Wipe + Fast Scramble + Echo Stack + I MAKE IT GOOD. + Pen Underline
+  // Beat 05: > ANYONE CAN BUILD. FEW CAN MASTER IT.
+  const b5EbAlpha =
+    tlTime < 17.85 ? easeOutPower2(seg(tlTime, 13.75, 14.1)) : 1 - seg(tlTime, 17.85, 18.35);
+  const gtVisible = tlTime >= 13.75;
+  const promptTypedCount = Math.round(seg(tlTime, 13.8, 15.1) * PROMPT_TEXT.length);
+  const b5CaretOn = tlTime >= 13.65 && tlTime <= 15.3;
+  const enterOn = tlTime >= 15.1;
+  const enterHit = tlTime >= 15.3 && tlTime <= 15.75;
+  const fewCanOpacity =
+    tlTime < 15.45
+      ? 0
+      : tlTime < 16.5
+      ? 0.45 * seg(tlTime, 15.45, 16.05)
+      : lerp(0.45, 1, easeOutPower2(seg(tlTime, 16.5, 17.15)));
+  const fewCanBlur = (1 - easeOutPower2(seg(tlTime, 16.5, 17.15))) * 14;
+  const afScale = 1.4 - easeOutExpo(seg(tlTime, 16.4, 16.9)) * 0.4;
+  const afAlpha = tlTime >= 16.4 && tlTime <= 17.55 ? 1 - seg(tlTime, 16.95, 17.55) : 0;
+
+  // Beat 06: Light Circle Wipe + THE MAGIC IS IN THE EXECUTION. (Scramble + Echo Stack + Pen Underline)
   const maxR = Math.hypot(w, h) * 1.08;
-  const openR = easeInOutCubic(seg(tlTime, 14.25, 15.55)) * maxR;
-  const closeP = easeInOutCubic(seg(tlTime, 20.7, 21.35));
-  const isClosing = tlTime >= 20.7;
-  const wipeOrigin = isClosing ? anchors.endSqCenter : anchors.seeCenter;
+  const openR = easeInOutCubic(seg(tlTime, 17.3, 18.6)) * maxR;
+  const closeP = easeInOutCubic(seg(tlTime, 23.75, 24.4));
+  const isClosing = tlTime >= 23.75;
+  const wipeOrigin = isClosing ? anchors.endSqCenter : anchors.masterCenter;
   const wipeRadius = isClosing ? (1 - closeP) * maxR : openR;
 
-  // Sub-beat 5A: THE MACHINES MAKE IT FAST.
-  const fastVisible = tlTime >= 14.95 && tlTime <= 18.05;
-  const fastReveal = seg(tlTime, 15.0, 15.9);
+  // Sub-beat 6A: THE MAGIC IS IN THE EXECUTION. (Scramble Typing + 8 Echo Rows)
+  const fastVisible = tlTime >= 18.0 && tlTime <= 21.1;
+  const fastReveal = seg(tlTime, 18.05, 18.95);
   const fastDisplayed = getFastScrambleText(fastReveal);
-  const echoProgress = seg(tlTime, 17.2, 17.75);
-  const fastAccelP = seg(tlTime, 17.55, 18.0);
+  const echoProgress = seg(tlTime, 20.25, 20.8);
+  const fastAccelP = seg(tlTime, 20.6, 21.05);
   const fastShiftY = -fastAccelP * fastAccelP * (h * 0.42);
-  const fastAlpha = 1 - seg(tlTime, 17.65, 18.0);
-  const b5EbAlpha =
-    tlTime < 17.15
-      ? seg(tlTime, 14.95, 15.3)
-      : tlTime < 18.1
-      ? 1 - seg(tlTime, 17.1, 17.25)
-      : 1 - seg(tlTime, 20.8, 21.2);
+  const fastAlpha = 1 - seg(tlTime, 20.7, 21.05);
+  const b6EbAlpha =
+    tlTime < 20.2
+      ? seg(tlTime, 18.0, 18.35)
+      : tlTime < 21.15
+      ? 1 - seg(tlTime, 20.15, 20.3)
+      : 1 - seg(tlTime, 23.85, 24.25);
 
-  // Sub-beat 5B: I MAKE IT GOOD.
-  const goodVisible = tlTime >= 18.05;
-  const goodWords = ["I", "MAKE", "IT"];
-  const goodChars = ["G", "O", "O", "D"];
+  // Sub-beat 6B: THE MAGIC IS IN THE / EXECUTION. + Pen Underline
+  const execVisible = tlTime >= 21.1;
+  const execTopWords = ["THE", "MAGIC", "IS", "IN", "THE"];
+  const execChars = "EXECUTION".split("");
   const endSqScale =
-    tlTime < 21.15
-      ? easeOutBack(seg(tlTime, 19.1, 19.45))
-      : 1 - seg(tlTime, 21.15, 21.35);
-  const underlineDrawP = seg(tlTime, 19.4, 20.35);
+    tlTime < 24.2
+      ? easeOutBack(seg(tlTime, 22.15, 22.5))
+      : 1 - seg(tlTime, 24.2, 24.4);
+  const underlineDrawP = seg(tlTime, 22.45, 23.4);
 
-  // Floating Lavender Multiplayer Cursor ("Janvi") choreography across Beats 01–05
+  // Floating Lavender Multiplayer Cursor ("Janvi") choreography
   const cursorState = useMemo(() => {
     const startX = w * 0.88;
     const startY = h + 40;
@@ -345,18 +358,18 @@ export function ManifestoSection() {
 
     if (tlTime >= 3.3 && tlTime < 4.05) {
       const k = easeInOutCubic(seg(tlTime, 3.3, 4.0));
-      x = lerp(startX, anchors.tasteTL.x, k);
-      y = lerp(startY, anchors.tasteTL.y, k);
+      x = lerp(startX, anchors.trendsTL.x, k);
+      y = lerp(startY, anchors.trendsTL.y, k);
       opacity = seg(tlTime, 3.3, 3.55);
     } else if (tlTime >= 4.05 && tlTime < 4.8) {
       const k = easeInOutCubic(seg(tlTime, 4.05, 4.75));
-      x = lerp(anchors.tasteTL.x, anchors.tasteBR.x, k);
-      y = lerp(anchors.tasteTL.y, anchors.tasteBR.y, k);
+      x = lerp(anchors.trendsTL.x, anchors.trendsBR.x, k);
+      y = lerp(anchors.trendsTL.y, anchors.trendsBR.y, k);
       opacity = 1;
     } else if (tlTime >= 4.8 && tlTime < 5.85) {
       const k = easeInOutCubic(seg(tlTime, 4.8, 5.2));
-      x = lerp(anchors.tasteBR.x, anchors.lockCenter.x, k);
-      y = lerp(anchors.tasteBR.y, anchors.lockCenter.y, k);
+      x = lerp(anchors.trendsBR.x, anchors.lockCenter.x, k);
+      y = lerp(anchors.trendsBR.y, anchors.lockCenter.y, k);
       opacity = 1;
     } else if (tlTime >= 5.85 && tlTime < 7.1) {
       const k = easeInOutCubic(seg(tlTime, 5.85, 6.6));
@@ -365,52 +378,59 @@ export function ManifestoSection() {
       opacity = 1;
     } else if (tlTime >= 7.1 && tlTime < 9.1) {
       const k = easeInOutCubic(seg(tlTime, 7.1, 7.7));
-      x = lerp(w * 0.8, anchors.graphicCenter.x, k);
-      y = lerp(h * 0.82, anchors.graphicCenter.y, k);
+      x = lerp(w * 0.8, anchors.wpCenter.x, k);
+      y = lerp(h * 0.82, anchors.wpCenter.y, k);
       opacity = 1;
-    } else if (tlTime >= 9.1 && tlTime < 12.7) {
+    } else if (tlTime >= 9.1 && tlTime < 15.75) {
       const k = easeInOutCubic(seg(tlTime, 9.1, 9.8));
-      x = lerp(anchors.graphicCenter.x, w * 0.76, k);
-      y = lerp(anchors.graphicCenter.y, h * 0.84, k);
+      x = lerp(anchors.wpCenter.x, w * 0.78, k);
+      y = lerp(anchors.wpCenter.y, h * 0.82, k);
       opacity = 1;
-    } else if (tlTime >= 12.7 && tlTime < 14.35) {
-      const k = easeInOutCubic(seg(tlTime, 12.7, 13.3));
-      x = lerp(w * 0.76, anchors.seeCenter.x, k);
-      y = lerp(h * 0.84, anchors.seeCenter.y, k);
+    } else if (tlTime >= 15.75 && tlTime < 17.4) {
+      const k = easeInOutCubic(seg(tlTime, 15.75, 16.35));
+      x = lerp(w * 0.78, anchors.masterCenter.x, k);
+      y = lerp(h * 0.82, anchors.masterCenter.y, k);
       opacity = 1;
-    } else if (tlTime >= 14.35 && tlTime < 18.65) {
-      const k = easeInOutCubic(seg(tlTime, 14.35, 15.15));
-      x = lerp(anchors.seeCenter.x, w * 0.74, k);
-      y = lerp(anchors.seeCenter.y, h * 0.8, k);
+    } else if (tlTime >= 17.4 && tlTime < 21.7) {
+      const k = easeInOutCubic(seg(tlTime, 17.4, 18.2));
+      x = lerp(anchors.masterCenter.x, w * 0.74, k);
+      y = lerp(anchors.masterCenter.y, h * 0.8, k);
       opacity = 1;
-    } else if (tlTime >= 18.65 && tlTime < 19.4) {
-      const k = easeInOutCubic(seg(tlTime, 18.65, 19.3));
+    } else if (tlTime >= 21.7 && tlTime < 22.45) {
+      const k = easeInOutCubic(seg(tlTime, 21.7, 22.35));
       const u0 = sampleUnderlineBezier(0);
       x = lerp(w * 0.74, anchors.underlineRect.x + u0.xNorm * anchors.underlineRect.w, k);
       y = lerp(h * 0.8, anchors.underlineRect.y + u0.yNorm * anchors.underlineRect.h, k);
       opacity = 1;
-    } else if (tlTime >= 19.4 && tlTime < 20.37) {
-      const k = seg(tlTime, 19.4, 20.35);
+    } else if (tlTime >= 22.45 && tlTime < 23.42) {
+      const k = seg(tlTime, 22.45, 23.4);
       const pt = sampleUnderlineBezier(k);
       x = anchors.underlineRect.x + pt.xNorm * anchors.underlineRect.w;
       y = anchors.underlineRect.y + pt.yNorm * anchors.underlineRect.h;
       opacity = 1;
-    } else if (tlTime >= 20.37 && tlTime < 20.85) {
-      const k = easeInOutCubic(seg(tlTime, 20.37, 20.62));
+    } else if (tlTime >= 23.42 && tlTime < 23.9) {
+      const k = easeInOutCubic(seg(tlTime, 23.42, 23.67));
       const u1 = sampleUnderlineBezier(1);
-      x = lerp(anchors.underlineRect.x + u1.xNorm * anchors.underlineRect.w, anchors.endSqCenter.x, k);
-      y = lerp(anchors.underlineRect.y + u1.yNorm * anchors.underlineRect.h, anchors.endSqCenter.y, k);
+      x = lerp(
+        anchors.underlineRect.x + u1.xNorm * anchors.underlineRect.w,
+        anchors.endSqCenter.x,
+        k
+      );
+      y = lerp(
+        anchors.underlineRect.y + u1.yNorm * anchors.underlineRect.h,
+        anchors.endSqCenter.y,
+        k
+      );
       opacity = 1;
-    } else if (tlTime >= 20.85) {
-      const k = easeInOutCubic(seg(tlTime, 20.85, 21.45));
+    } else if (tlTime >= 23.9) {
+      const k = easeInOutCubic(seg(tlTime, 23.9, 24.5));
       x = lerp(anchors.endSqCenter.x, w + 80, k);
       y = lerp(anchors.endSqCenter.y, h * 1.12, k);
-      opacity = 1 - seg(tlTime, 21.1, 21.4);
+      opacity = 1 - seg(tlTime, 24.15, 24.45);
     }
 
-    const isPen = tlTime >= 19.3 && tlTime <= 20.43;
+    const isPen = tlTime >= 22.35 && tlTime <= 23.48;
 
-    // Click press scale & expanding ripple ring
     let clickScale = 1;
     let rippleProgress = -1;
     for (const ct of CLICK_TIMES) {
@@ -435,13 +455,13 @@ export function ManifestoSection() {
       id="manifesto"
       ref={sectionRef}
       className="relative z-20 bg-[#0C0815] text-[#EDECF1]"
-      style={{ height: "640vh" }}
+      style={{ height: "740vh" }}
     >
       <div
         ref={pinRef}
         className="mf-pin sticky top-0 h-[100vh] w-full overflow-hidden flex items-center justify-center"
       >
-        {/* Dark 3D Perspective Grid Floor & Radial-Violet Backdrop (Beats 01–04) */}
+        {/* Dark 3D Perspective Grid Floor & Radial-Violet Backdrop (Beats 01–05) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 1440 900"
@@ -520,7 +540,7 @@ export function ManifestoSection() {
           </div>
         )}
 
-        {/* Beat 01: THE TOOLS CHANGE EVERY WEEK. */}
+        {/* Beat 01: THE TRENDS FADE / SKILLS STAY. */}
         {b1Active && (
           <div className="mf-b1 relative z-10 w-full h-full flex flex-col items-center justify-between px-[var(--m)] py-24 md:py-28 text-center">
             <div
@@ -530,28 +550,51 @@ export function ManifestoSection() {
                 transform: `translateY(${(1 - easeOutPower2(seg(tlTime, 0.15, 0.5))) * 10}px)`,
               }}
             >
-              01 / 05
+              01 / 06
             </div>
 
-            <h2 className="font-display font-black uppercase text-[clamp(46px,7.6vw,156px)] leading-[0.88] tracking-[-0.035em] max-w-[14ch]">
-              {b1Words.map((word, idx) => {
-                const enter = easeOutExpo(seg(tlTime, 0.55 + idx * 0.08, 1.45 + idx * 0.08));
-                const exit = easeInPower3(seg(tlTime, 2.1 + idx * 0.04, 2.6 + idx * 0.04));
-                const yPct = (1 - enter) * 125 - exit * 125;
-                return (
-                  <span
-                    key={word}
-                    className="inline-block overflow-clip align-bottom mr-[0.22em] last:mr-0"
-                  >
+            <h2 className="font-display font-black uppercase text-[clamp(44px,7.8vw,156px)] leading-[0.88] tracking-[-0.035em]">
+              <span className="block">
+                {b1Line1.map((word, idx) => {
+                  const enter = easeOutExpo(seg(tlTime, 0.5 + idx * 0.08, 1.4 + idx * 0.08));
+                  const exit = easeInPower3(seg(tlTime, 2.1 + idx * 0.04, 2.6 + idx * 0.04));
+                  const yPct = (1 - enter) * 125 - exit * 125;
+                  return (
                     <span
-                      className="inline-block will-change-transform"
-                      style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                      key={word}
+                      className="inline-block overflow-clip align-bottom mr-[0.22em] last:mr-0"
                     >
-                      {word}
+                      <span
+                        className="inline-block will-change-transform"
+                        style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                      >
+                        {word}
+                      </span>
                     </span>
-                  </span>
-                );
-              })}
+                  );
+                })}
+              </span>
+              <span className="block text-[#B4A1FB] mt-1">
+                {b1Line2.map((word, idx) => {
+                  const i = idx + 3;
+                  const enter = easeOutExpo(seg(tlTime, 0.5 + i * 0.08, 1.4 + i * 0.08));
+                  const exit = easeInPower3(seg(tlTime, 2.1 + i * 0.04, 2.6 + i * 0.04));
+                  const yPct = (1 - enter) * 125 - exit * 125;
+                  return (
+                    <span
+                      key={word}
+                      className="inline-block overflow-clip align-bottom mr-[0.22em] last:mr-0"
+                    >
+                      <span
+                        className="inline-block will-change-transform"
+                        style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                      >
+                        {word}
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
             </h2>
 
             <div
@@ -565,7 +608,7 @@ export function ManifestoSection() {
                 WEEK {String(weekNum).padStart(2, "0")}
               </span>
               <span className="px-[11px] pt-[7px] pb-[6px] border border-[#B4A1FB]/55 bg-[#0C0815]/70 text-[#EDECF1]">
-                NEW:{" "}
+                STACK:{" "}
                 <span className="text-[#B4A1FB]">
                   {MANIFESTO_TOOLS[toolIdx]?.toUpperCase()}
                 </span>
@@ -574,20 +617,20 @@ export function ManifestoSection() {
           </div>
         )}
 
-        {/* Beat 02: TASTE DOESN'T. (with marquee drag + Lock) */}
+        {/* Beat 02: I DON'T / CHASE TRENDS. (with marquee drag + Lock on TRENDS) */}
         {b2Active && (
           <div className="mf-b2 relative z-10 w-full h-full flex flex-col items-center justify-center px-[var(--m)] text-center">
             <div
-              className="mf-eb font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#A4A2A9] mb-[calc(clamp(16px,1.8vw,32px)+30px)]"
+              className="mf-eb font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#A4A2A9] mb-[calc(clamp(16px,1.8vw,32px)+24px)]"
               style={{ opacity: b2EbAlpha }}
             >
-              02 / 05
+              02 / 06
             </div>
 
-            <h2 className="font-display font-black uppercase text-[clamp(64px,14.5vw,280px)] leading-[0.82] tracking-[-0.045em]">
-              <span ref={tasteRef} className="relative inline-block px-3">
-                {"TASTE".split("").map((ch, i) => {
-                  const enter = easeOutExpo(seg(tlTime, 2.65 + i * 0.06, 3.45 + i * 0.06));
+            <h2 className="font-display font-black uppercase text-[clamp(48px,11.2vw,210px)] leading-[0.86] tracking-[-0.045em]">
+              <span className="block mb-2">
+                {"I DON'T".split("").map((ch, i) => {
+                  const enter = easeOutExpo(seg(tlTime, 2.65 + i * 0.05, 3.4 + i * 0.05));
                   const exit = easeInPower3(seg(tlTime, 5.65 + i * 0.012, 6.15 + i * 0.012));
                   const yPct = (1 - enter) * 125 - exit * 125;
                   return (
@@ -596,87 +639,110 @@ export function ManifestoSection() {
                         className="inline-block will-change-transform"
                         style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
                       >
-                        {ch}
+                        {ch === " " ? "\u00A0" : ch}
                       </span>
                     </span>
                   );
                 })}
-
-                {/* Dragged Marquee Rect */}
-                {showMarq && (
-                  <span
-                    className="absolute border border-[#B4A1FB]/95 bg-[#B4A1FB]/10 pointer-events-none"
-                    style={{
-                      left: 0,
-                      top: 0,
-                      width: `${(marqP * 100).toFixed(2)}%`,
-                      height: `${(marqP * 100).toFixed(2)}%`,
-                    }}
-                  />
-                )}
-
-                {/* Selected / Locked Figma Frame */}
-                {isTasteSelected && (
-                  <span className="absolute -inset-1 border border-[#B4A1FB] pointer-events-none">
-                    {!isTasteLocked && (
-                      <>
-                        <span className="absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
-                        <span className="absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
-                        <span className="absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
-                        <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
-                      </>
-                    )}
-                    <div
-                      ref={lockBtnRef}
-                      className={`absolute -top-7 right-0 inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] transition-colors ${
-                        isTasteLocked
-                          ? "bg-[#B4A1FB] text-[#0B0911]"
-                          : "bg-[#140C23] border border-[#B4A1FB] text-[#B4A1FB]"
-                      }`}
-                    >
-                      <svg width="10" height="11" viewBox="0 0 10 11" fill="none">
-                        <rect
-                          x="1.5"
-                          y="4.8"
-                          width="7"
-                          height="5.2"
-                          rx="1"
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                        />
-                        <path
-                          d={isTasteLocked ? "M3 4.8V3.2a2 2 0 0 1 4 0v1.6" : "M3 4.8V3a2 2 0 0 1 3.8-.8"}
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <span>{isTasteLocked ? "Locked" : "Lock"}</span>
-                    </div>
-                  </span>
-                )}
               </span>
 
-              <br />
-
-              <span className="inline-flex items-baseline">
-                {"DOESN’T".split("").map((ch, i) => {
-                  const enter = easeOutExpo(seg(tlTime, 3.0 + i * 0.04, 3.75 + i * 0.04));
-                  const exit = easeInPower3(seg(tlTime, 5.7 + i * 0.012, 6.2 + i * 0.012));
-                  const yPct = (1 - enter) * 125 - exit * 125;
-                  return (
-                    <span key={i} className="inline-block overflow-clip align-bottom">
-                      <span
-                        className="inline-block will-change-transform"
-                        style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
-                      >
-                        {ch}
+              <span className="inline-flex flex-wrap items-baseline justify-center gap-x-[0.22em]">
+                <span>
+                  {"CHASE".split("").map((ch, i) => {
+                    const enter = easeOutExpo(seg(tlTime, 2.85 + i * 0.04, 3.6 + i * 0.04));
+                    const exit = easeInPower3(seg(tlTime, 5.68 + i * 0.012, 6.18 + i * 0.012));
+                    const yPct = (1 - enter) * 125 - exit * 125;
+                    return (
+                      <span key={i} className="inline-block overflow-clip align-bottom">
+                        <span
+                          className="inline-block will-change-transform"
+                          style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                        >
+                          {ch}
+                        </span>
                       </span>
+                    );
+                  })}
+                </span>
+
+                <span ref={trendsRef} className="relative inline-block px-3">
+                  {"TRENDS".split("").map((ch, i) => {
+                    const enter = easeOutExpo(seg(tlTime, 3.05 + i * 0.04, 3.8 + i * 0.04));
+                    const exit = easeInPower3(seg(tlTime, 5.7 + i * 0.012, 6.2 + i * 0.012));
+                    const yPct = (1 - enter) * 125 - exit * 125;
+                    return (
+                      <span key={i} className="inline-block overflow-clip align-bottom">
+                        <span
+                          className="inline-block will-change-transform"
+                          style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                        >
+                          {ch}
+                        </span>
+                      </span>
+                    );
+                  })}
+
+                  {/* Dragged Marquee Rect */}
+                  {showMarq && (
+                    <span
+                      className="absolute border border-[#B4A1FB]/95 bg-[#B4A1FB]/10 pointer-events-none"
+                      style={{
+                        left: 0,
+                        top: 0,
+                        width: `${(marqP * 100).toFixed(2)}%`,
+                        height: `${(marqP * 100).toFixed(2)}%`,
+                      }}
+                    />
+                  )}
+
+                  {/* Selected / Locked Figma Frame */}
+                  {isTrendsSelected && (
+                    <span className="absolute -inset-1 border border-[#B4A1FB] pointer-events-none">
+                      {!isTrendsLocked && (
+                        <>
+                          <span className="absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
+                          <span className="absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
+                          <span className="absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
+                          <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
+                        </>
+                      )}
+                      <div
+                        ref={lockBtnRef}
+                        className={`absolute -top-7 right-0 inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] transition-colors ${
+                          isTrendsLocked
+                            ? "bg-[#B4A1FB] text-[#0B0911]"
+                            : "bg-[#140C23] border border-[#B4A1FB] text-[#B4A1FB]"
+                        }`}
+                      >
+                        <svg width="10" height="11" viewBox="0 0 10 11" fill="none">
+                          <rect
+                            x="1.5"
+                            y="4.8"
+                            width="7"
+                            height="5.2"
+                            rx="1"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                          />
+                          <path
+                            d={
+                              isTrendsLocked
+                                ? "M3 4.8V3.2a2 2 0 0 1 4 0v1.6"
+                                : "M3 4.8V3a2 2 0 0 1 3.8-.8"
+                            }
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span>{isTrendsLocked ? "Locked" : "Lock"}</span>
+                      </div>
                     </span>
-                  );
-                })}
+                  )}
+                </span>
+
                 <span
-                  className="inline-block w-[0.12em] h-[0.12em] bg-[#B4A1FB] ml-[0.06em] will-change-transform"
+                  className="inline-block w-[0.14em] h-[0.14em] bg-[#B4A1FB] will-change-transform"
                   style={{ transform: `scale(${Math.max(0, sq2Scale).toFixed(3)})` }}
                 />
               </span>
@@ -684,7 +750,7 @@ export function ManifestoSection() {
           </div>
         )}
 
-        {/* Beat 03: NEXT GEN CREATIVE / GRAPHIC -> AI / DESIGNER / 2026- */}
+        {/* Beat 03: NEXT GEN DIGITAL ARCHITECT / WORDPRESS / DEVELOPER */}
         {b3Active && (
           <div
             className="mf-b3 relative z-10 w-full h-full flex flex-col items-center justify-center px-[var(--m)] text-center will-change-transform"
@@ -697,13 +763,13 @@ export function ManifestoSection() {
               className="mf-eb font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#A4A2A9] mb-6"
               style={{ opacity: b3EbAlpha }}
             >
-              03 / 05
+              03 / 06
             </div>
 
-            <div className="mf-lockup flex flex-col items-center leading-[0.84] tracking-[-0.035em] font-display font-black uppercase">
-              {/* Line 1: NEXT GEN CREATIVE with horizontal sweep bar */}
+            <div className="mf-lockup flex flex-col items-center leading-[0.86] tracking-[-0.035em] font-display font-black uppercase">
+              {/* Line 1: NEXT GEN DIGITAL ARCHITECT with horizontal sweep bar */}
               <div className="relative inline-block mb-3">
-                <div className="text-[clamp(18px,3.2vw,54px)] text-[#EDECF1]/85 tracking-[0.04em] whitespace-nowrap">
+                <div className="text-[clamp(14px,2.5vw,42px)] text-[#EDECF1]/85 tracking-[0.04em] whitespace-nowrap">
                   {ngcChars.map((ch, idx) => {
                     const reveal = seg(tlTime, 9.1 + (idx / ngcChars.length) * 0.45, 9.75);
                     return (
@@ -734,36 +800,36 @@ export function ManifestoSection() {
                 )}
               </div>
 
-              {/* Line 2: GRAPHIC -> AI */}
+              {/* Line 2: TEMPLATE -> WORDPRESS */}
               <div className="overflow-clip py-1">
                 <div
                   className="will-change-transform"
                   style={{
-                    opacity: graphicIn,
-                    transform: `translate3d(0, ${((1 - graphicIn) * 110).toFixed(1)}%, 0)`,
+                    opacity: wpIn,
+                    transform: `translate3d(0, ${((1 - wpIn) * 110).toFixed(1)}%, 0)`,
                   }}
                 >
                   <span
-                    ref={graphicRef}
-                    className={`relative inline-flex items-center px-3 text-[clamp(62px,11.5vw,220px)] leading-[0.84] transition-colors ${
-                      graphicHighlighted ? "bg-[#B4A1FB]/40" : ""
-                    } ${aiIsLavender ? "text-[#B4A1FB]" : "text-[#EDECF1]"}`}
+                    ref={wpWordRef}
+                    className={`relative inline-flex items-center px-3 text-[clamp(48px,10.2vw,190px)] leading-[0.84] transition-colors ${
+                      wpHighlighted ? "bg-[#B4A1FB]/40" : ""
+                    } ${wpIsLavender ? "text-[#B4A1FB]" : "text-[#EDECF1]"}`}
                   >
-                    <span>{aiWord}</span>
-                    {isTypingAI && (
+                    <span>{wpTypedWord}</span>
+                    {isTypingWP && (
                       <span
                         className="inline-block w-[max(2px,0.05em)] h-[0.88em] bg-[#B4A1FB] ml-1"
                         style={{ animation: "blink-dot 1.05s steps(1) infinite" }}
                       />
                     )}
-                    {aiBoxSelected && (
+                    {wpBoxSelected && (
                       <span className="absolute -inset-1 border border-[#B4A1FB] pointer-events-none">
                         <span className="absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
                         <span className="absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
                         <span className="absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
                         <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#0C0815] border border-[#B4A1FB]" />
                         <span className="hidden md:block absolute top-0 right-[calc(100%+10px)] px-2 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[10px] tracking-[0.06em] normal-case whitespace-nowrap">
-                          AI designer
+                          WordPress developer
                         </span>
                       </span>
                     )}
@@ -771,16 +837,16 @@ export function ManifestoSection() {
                 </div>
               </div>
 
-              {/* Line 3: DESIGNER */}
+              {/* Line 3: DEVELOPER */}
               <div className="overflow-clip">
                 <div
-                  className="text-[clamp(56px,10.5vw,204px)] leading-[0.84] text-[#EDECF1] will-change-transform"
+                  className="text-[clamp(46px,9.6vw,178px)] leading-[0.84] text-[#EDECF1] will-change-transform"
                   style={{
-                    opacity: designerIn,
-                    transform: `translate3d(0, ${((1 - designerIn) * 110).toFixed(1)}%, 0)`,
+                    opacity: devIn,
+                    transform: `translate3d(0, ${((1 - devIn) * 110).toFixed(1)}%, 0)`,
                   }}
                 >
-                  DESIGNER
+                  DEVELOPER
                 </div>
               </div>
             </div>
@@ -794,18 +860,64 @@ export function ManifestoSection() {
           </div>
         )}
 
-        {/* Beat 04: > ANYONE CAN PROMPT. FEW CAN SEE. */}
+        {/* Beat 04: NO SHORTCUTS. JUST QUALITY. / CUSTOM SOLUTIONS. */}
         {b4Active && (
-          <div className="mf-b4 relative z-10 w-full h-full flex flex-col items-center justify-center px-[var(--m)] text-center">
+          <div className="mf-b4-custom relative z-10 w-full h-full flex flex-col items-center justify-center px-[var(--m)] text-center">
             <div
               className="mf-eb font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#A4A2A9] mb-6"
               style={{ opacity: b4EbAlpha }}
             >
-              04 / 05
+              04 / 06
             </div>
 
-            <div className="font-display font-black uppercase text-[clamp(34px,7.2vw,136px)] leading-[0.9] tracking-[-0.04em]">
-              {/* Line 1: > Anyone can prompt. + ENTER */}
+            <div
+              className="font-mono text-[clamp(12px,1.2vw,18px)] tracking-[0.18em] text-[#B4A1FB] uppercase mb-5 will-change-transform"
+              style={{
+                opacity: b4QualityIn * (1 - b4QualityOut),
+                transform: `translateY(${((1 - b4QualityIn) * 14 - b4QualityOut * 16).toFixed(1)}px)`,
+              }}
+            >
+              NO SHORTCUTS. JUST QUALITY.
+            </div>
+
+            <h2 className="font-display font-black uppercase text-[clamp(52px,11vw,210px)] leading-[0.84] tracking-[-0.045em]">
+              {["CUSTOM", "SOLUTIONS"].map((word, idx) => {
+                const enter = easeOutExpo(seg(tlTime, 10.75 + idx * 0.1, 11.7 + idx * 0.1));
+                const exit = easeInPower3(seg(tlTime, 13.15 + idx * 0.05, 13.7 + idx * 0.05));
+                const yPct = (1 - enter) * 125 - exit * 125;
+                return (
+                  <span key={word} className="block overflow-clip">
+                    <span
+                      className="inline-flex items-baseline will-change-transform"
+                      style={{ transform: `translate3d(0, ${yPct.toFixed(2)}%, 0)` }}
+                    >
+                      <span>{word}</span>
+                      {idx === 1 && (
+                        <span
+                          className="inline-block w-[0.14em] h-[0.14em] bg-[#B4A1FB] ml-[0.06em]"
+                          style={{ transform: `scale(${Math.max(0, b4SqScale).toFixed(3)})` }}
+                        />
+                      )}
+                    </span>
+                  </span>
+                );
+              })}
+            </h2>
+          </div>
+        )}
+
+        {/* Beat 05: > ANYONE CAN BUILD. FEW CAN MASTER IT. */}
+        {b5Active && (
+          <div className="mf-b4 relative z-10 w-full h-full flex flex-col items-center justify-center px-[var(--m)] text-center">
+            <div
+              className="mf-eb font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#A4A2A9] mb-6"
+              style={{ opacity: b5EbAlpha }}
+            >
+              05 / 06
+            </div>
+
+            <div className="font-display font-black uppercase text-[clamp(32px,6.8vw,130px)] leading-[0.9] tracking-[-0.04em]">
+              {/* Line 1: > Anyone can build. + ENTER */}
               <div className="inline-flex flex-wrap items-center justify-center gap-2 md:gap-3 mb-3">
                 <span
                   className="font-mono text-[#B4A1FB]"
@@ -814,7 +926,7 @@ export function ManifestoSection() {
                   &gt;
                 </span>
                 <span>{PROMPT_TEXT.slice(0, promptTypedCount)}</span>
-                {b4CaretOn && (
+                {b5CaretOn && (
                   <span
                     className="inline-block w-[max(2px,0.05em)] h-[0.88em] bg-[#B4A1FB]"
                     style={{ animation: "blink-dot 1.05s steps(1) infinite" }}
@@ -833,7 +945,7 @@ export function ManifestoSection() {
 
               <br />
 
-              {/* Line 2: FEW CAN SEE. */}
+              {/* Line 2: FEW CAN MASTER IT. */}
               <div
                 style={{
                   opacity: fewCanOpacity,
@@ -841,8 +953,8 @@ export function ManifestoSection() {
                 }}
               >
                 FEW CAN{" "}
-                <span ref={seeRef} className="relative inline-block px-2 text-[#B4A1FB]">
-                  SEE
+                <span ref={masterRef} className="relative inline-block px-2 text-[#B4A1FB]">
+                  MASTER
                   {afAlpha > 0.01 && (
                     <span
                       className="mf-af absolute -inset-1.5 pointer-events-none"
@@ -857,15 +969,15 @@ export function ManifestoSection() {
                       <span className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-[#B4A1FB]" />
                     </span>
                   )}
-                </span>
-                .
+                </span>{" "}
+                IT.
               </div>
             </div>
           </div>
         )}
 
-        {/* Beat 05: Light Canvas Inversion (#EDECF1 clean surface, Fast Echo Stack + I MAKE IT GOOD.) */}
-        {b5LightVisible && (
+        {/* Beat 06: Light Canvas Inversion (#EDECF1 clean surface, THE MAGIC IS IN THE EXECUTION.) */}
+        {b6LightVisible && (
           <div
             className="mf-light absolute inset-0 z-20 bg-[#EDECF1] text-[#0B0911] flex flex-col items-center justify-center px-[var(--m)] text-center overflow-hidden"
             style={{
@@ -874,15 +986,15 @@ export function ManifestoSection() {
               )}px ${wipeOrigin.y.toFixed(1)}px)`,
             }}
           >
-            {/* 05 / 05 Counter Pill pinned cleanly near top */}
+            {/* 06 / 06 Counter Pill pinned cleanly near top */}
             <div
               className="mf-eb absolute top-[calc(var(--frame)+84px)] md:top-[16%] left-1/2 -translate-x-1/2 z-30 font-mono text-[length:var(--t-label)] tracking-[0.12em] text-[#0B0911]/55 bg-[#EDECF1] px-2.5 py-0.5"
-              style={{ opacity: b5EbAlpha }}
+              style={{ opacity: b6EbAlpha }}
             >
-              05 / 05
+              06 / 06
             </div>
 
-            {/* Sub-beat 5A: THE MACHINES MAKE IT FAST. (Scramble Typing + 8 Stacked Outline Echo Rows) */}
+            {/* Sub-beat 6A: THE MAGIC IS IN THE EXECUTION. (Scramble Typing + 8 Stacked Outline Echo Rows) */}
             {fastVisible && (
               <div
                 className="mf-fast absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none px-4"
@@ -908,7 +1020,7 @@ export function ManifestoSection() {
                     return (
                       <div
                         key={rowIdx}
-                        className={`font-mono font-medium uppercase whitespace-nowrap tracking-[0.04em] leading-[1.35] text-[clamp(18px,4.1vw,78px)] ${
+                        className={`font-mono font-medium uppercase whitespace-nowrap tracking-[0.04em] leading-[1.35] text-[clamp(15px,3.4vw,66px)] ${
                           isMid ? "text-[#0B0911]" : "text-transparent"
                         }`}
                         style={
@@ -928,16 +1040,18 @@ export function ManifestoSection() {
               </div>
             )}
 
-            {/* Sub-beat 5B: I MAKE IT GOOD. + Hand-drawn Pen Underline */}
-            {goodVisible && (
+            {/* Sub-beat 6B: THE MAGIC IS IN THE / EXECUTION. + Hand-drawn Pen Underline */}
+            {execVisible && (
               <div className="relative z-10 flex flex-col items-center justify-center">
-                {/* I MAKE IT */}
-                <div className="font-display font-black uppercase text-[clamp(32px,5.2vw,96px)] leading-[0.9] tracking-[-0.04em] mb-2 md:mb-3">
-                  {goodWords.map((word, i) => {
-                    const enter = easeOutExpo(seg(tlTime, 18.1 + i * 0.07, 19.0 + i * 0.07));
+                {/* THE MAGIC IS IN THE */}
+                <div className="font-display font-black uppercase text-[clamp(24px,4.2vw,76px)] leading-[0.9] tracking-[-0.04em] mb-2 md:mb-3">
+                  {execTopWords.map((word, i) => {
+                    const enter = easeOutExpo(
+                      seg(tlTime, 21.15 + i * 0.06, 22.05 + i * 0.06)
+                    );
                     return (
                       <span
-                        key={word}
+                        key={`${word}-${i}`}
                         className="inline-block overflow-clip align-bottom mr-[0.22em] last:mr-0"
                       >
                         <span
@@ -953,12 +1067,12 @@ export function ManifestoSection() {
                   })}
                 </div>
 
-                {/* Massive GOOD + Lavender Square Period + Pen Underline */}
-                <div className="inline-flex items-baseline font-display font-black uppercase text-[clamp(74px,19vw,310px)] leading-[0.8] tracking-[-0.05em]">
-                  <span ref={goodWordRef} className="relative inline-block">
-                    {goodChars.map((ch, i) => {
+                {/* Massive EXECUTION + Lavender Square Period + Pen Underline */}
+                <div className="inline-flex items-baseline font-display font-black uppercase text-[clamp(44px,12.2vw,210px)] leading-[0.82] tracking-[-0.05em]">
+                  <span ref={execWordRef} className="relative inline-block">
+                    {execChars.map((ch, i) => {
                       const enter = easeOutExpo(
-                        seg(tlTime, 18.3 + i * 0.08, 19.45 + i * 0.08)
+                        seg(tlTime, 21.35 + i * 0.055, 22.45 + i * 0.055)
                       );
                       return (
                         <span key={i} className="inline-block overflow-clip align-bottom">
@@ -979,7 +1093,7 @@ export function ManifestoSection() {
                       className="absolute left-0 w-full overflow-visible pointer-events-none"
                       style={{
                         top: "calc(100% + 4px)",
-                        height: "clamp(16px, 2.2vw, 34px)",
+                        height: "clamp(14px, 2vw, 30px)",
                       }}
                       viewBox="0 0 300 24"
                       preserveAspectRatio="none"
