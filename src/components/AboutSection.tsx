@@ -70,7 +70,7 @@ export function AboutSection() {
   }, []);
 
   const ledeWords =
-    `Hi, I’m ${BRAND.firstName}. A web and creative designer who pairs human taste with modern code and AI workflows — 31+ live client websites shipped.`.split(
+    `Hi, I'm ${BRAND.firstName}. A Senior WordPress & CMS Developer turning bold ideas into high-performing digital experiences through creative thinking, custom code and smart development with 31+ live client websites delivered.`.split(
       " "
     );
 
@@ -153,21 +153,29 @@ export function AboutSection() {
           {/* Editorial Body with <mark> white pill highlights */}
           <div className="about-body space-y-5 text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.6] max-w-[54ch] mb-14">
             <p className="m-0">
-              From fashion labels and medical clinics to global B2B exporters and
-              creative studios, <mark className="bg-[#EDECF1] text-[#0B0911] px-1.5 py-0.5 font-medium">every business deserves clarity.</mark>
+              From B2B businesses and eCommerce brands to fashion labels, medical
+              clinics and creative studios,{" "}
+              <mark className="bg-[#EDECF1] text-[#0B0911] px-1.5 py-0.5 font-medium">
+                every business deserves a website that stands out.
+              </mark>
             </p>
             <p className="m-0">
-              People keep asking whether AI is coming for web and creative work.{" "}
+              People often think building a website is just about choosing a theme
+              or writing code.{" "}
               <mark className="bg-[#EDECF1] text-[#0B0911] px-1.5 py-0.5 font-medium">
-                For templates? Yes.
+                It&apos;s not.
               </mark>{" "}
-              What automation cannot replicate is{" "}
+              Great websites need more than development. They need{" "}
               <mark className="bg-[#EDECF1] text-[#0B0911] px-1.5 py-0.5 font-medium">
-                the human part.
-              </mark>{" "}
-              Taste, structure, and conversion craft. Clients need speed and reliability —{" "}
+                creative vision, technical precision, user-focused design and
+                performance.
+              </mark>
+            </p>
+            <p className="m-0">
+              I bring all of that together — turning ideas into digital
+              experiences that look sharp, work flawlessly and deliver results.{" "}
               <mark className="bg-[#EDECF1] text-[#0B0911] px-1.5 py-0.5 font-medium">
-                I give them both.
+                31+ live client websites. One standard: never settle for basic.
               </mark>
             </p>
           </div>

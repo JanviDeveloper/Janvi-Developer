@@ -60,7 +60,7 @@ export const BRAND = {
   fullName: "JANVI JAVIYA",
   firstName: "Janvi",
   copyright: "© 2026 JANVI JAVIYA",
-  email: "hello@janvijaviya.co",
+  email: "developerjanvi86@gmail.com",
   location: "India · Worldwide",
   geo: "IND 21.17N 72.83E",
   timeZone: "Asia/Kolkata",
@@ -70,7 +70,7 @@ export const BRAND = {
     { key: "IG", label: "@janvijaviya", href: "https://instagram.com", external: true },
     { key: "IN", label: "Janvi Javiya", href: "https://linkedin.com", external: true },
     { key: "X", label: "@janvijaviya", href: "https://x.com", external: true },
-    { key: "@", label: "Write an email", href: "mailto:hello@janvijaviya.co", external: false },
+    { key: "@", label: "Write an email", href: "mailto:developerjanvi86@gmail.com", external: false },
   ],
 };
 
@@ -692,42 +692,63 @@ export const STACK_TOOLS = [
 ];
 
 export const EXPERIENCE = [
-  { period: "2024–", org: "31+ Live Client Launches", role: "Web & E-Commerce Studio" },
-  { period: "2025–", org: "Healthcare & B2B Exports", role: "Lead Web Designer & Developer" },
-  { period: "2024–", org: "Fashion & D2C Storefronts", role: "Shopify & WordPress Architect" },
-  { period: "2023–", org: "Independent Practice", role: "UI/UX, Brand & AI Workflows" },
+  { period: "2024 – Present", org: "31+ Live Client Websites", role: "WordPress & CMS Development" },
+  { period: "2024 – Present", org: "B2B & Business Platforms", role: "Custom Website Development" },
+  { period: "2024 – Present", org: "E-Commerce & Online Stores", role: "WooCommerce & Shopify Development" },
+  { period: "2023 – Present", org: "Creative Web Projects", role: "UI/UX & Visual Design" },
 ];
 
 export const ABOUT_DISCIPLINES = [
-  "Web design & dev",
-  "Shopify & WooCommerce",
-  "WordPress platforms",
-  "B2B & export portals",
-  "Brand identity",
-  "AI content & motion",
+  "WordPress Development",
+  "Custom Theme & Layout Development",
+  "Elementor & CMS Solutions",
+  "WooCommerce & Shopify",
+  "B2B & Business Websites",
+  "UI/UX & Responsive Design",
+  "Website Speed & SEO Optimization",
+  "Technical Management & Client Coordination",
 ];
 
 export const ABOUT_TOOLS = [
-  "Next.js",
   "WordPress",
-  "Shopify",
+  "Elementor",
   "WooCommerce",
+  "Shopify",
   "Figma",
-  "GSAP",
-  "Framer",
-  "Webflow",
-  "Claude",
-  "Midjourney",
-  "Adobe",
-  "Tailwind CSS",
+  "HTML5",
+  "CSS3",
+  "JavaScript",
+  "PHP",
+  "MySQL",
+  "Adobe Photoshop",
+  "Adobe Illustrator",
+  "Rank Math SEO",
+  "LiteSpeed Cache",
 ];
 
 export const ABOUT_LOOP_ITEMS = [
-  "Client websites",
-  "Shopify stores",
-  "B2B platforms",
-  "Brand systems",
-  "AI content",
+  "WEBSITES THAT CONVERT",
+  "IDEAS INTO REALITY",
+  "COMPLEXITY LOOK SIMPLE",
+  "EVERY PIXEL MATTER",
+  "DIGITAL EXPERIENCES THAT LAST",
+];
+
+export const CONTACT_MARQUEE_ITEMS = [
+  "WORDPRESS DEVELOPMENT",
+  "CUSTOM WEBSITE BUILDS",
+  "ELEMENTOR EXPERTISE",
+  "WOOCOMMERCE",
+  "SHOPIFY DEVELOPMENT",
+  "B2B WEBSITES",
+  "UI/UX DESIGN",
+  "RESPONSIVE DEVELOPMENT",
+  "SEO OPTIMIZATION",
+  "WEBSITE PERFORMANCE",
+  "CLIENT MANAGEMENT",
+  "PROJECT LEADERSHIP",
+  "CLEAN CODE",
+  "CREATIVE THINKING",
 ];
 
 export const CONTACT_ROLES = [

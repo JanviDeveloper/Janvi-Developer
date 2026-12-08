@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { BRAND, CONTACT_ROLES } from "@/data/portfolio";
+import { BRAND, CONTACT_MARQUEE_ITEMS, CONTACT_ROLES } from "@/data/portfolio";
 import { SwapText } from "./SwapText";
 import { soundEngine } from "@/lib/sound";
 
@@ -454,14 +454,12 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
               key={dup}
               className="flex items-center gap-8 pr-8 font-display font-black uppercase text-[clamp(52px,8.6vw,172px)] leading-none tracking-[-0.04em] whitespace-nowrap"
             >
-              <span>BRAND</span>
-              <span className="text-[#B4A1FB] text-[0.5em]">▪</span>
-              <span>MOTION</span>
-              <span className="text-[#B4A1FB] text-[0.5em]">▪</span>
-              <span>AI CONTENT</span>
-              <span className="text-[#B4A1FB] text-[0.5em]">▪</span>
-              <span>WEB</span>
-              <span className="text-[#B4A1FB] text-[0.5em]">▪</span>
+              {CONTACT_MARQUEE_ITEMS.map((item) => (
+                <React.Fragment key={`${dup}-${item}`}>
+                  <span>{item}</span>
+                  <span className="text-[#B4A1FB] text-[0.5em]">✳</span>
+                </React.Fragment>
+              ))}
             </div>
           ))}
         </div>
@@ -520,16 +518,16 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end mb-14">
           <div className="md:col-span-8">
             <h2 className="cta-title">
-              NEXT FRAME:
+              LET&apos;S BUILD
               <br />
-              YOURS<span className="sq" />
+              TOGETHER<span className="sq" />
             </h2>
           </div>
 
           <div className="md:col-span-4">
-            <p className="text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.5] m-0 max-w-[34ch]">
-              Freelance, collabs or a full-time role. Tell me what you’re making and I’ll
-              tell you how fast we can make it good.
+            <p className="text-[var(--fg-2)] text-[length:var(--t-body)] leading-[1.5] m-0 max-w-[38ch]">
+              Every great project starts with a conversation. Let&apos;s connect,
+              explore ideas, and turn possibilities into something extraordinary.
             </p>
           </div>
         </div>
@@ -550,7 +548,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
             onClick={handleCopyEmail}
             data-cursor-box="true"
             data-cursor-label={copied ? "COPIED!" : "COPY EMAIL"}
-            className={`mail-btn relative px-3 py-2 md:px-5 md:py-3 font-display font-black text-[6.3vw] md:text-[clamp(26px,5.4vw,108px)] leading-[0.95] tracking-[-0.035em] transition-colors duration-300 ${
+            className={`mail-btn relative px-3 py-2 md:px-5 md:py-3 font-display font-black text-[5vw] md:text-[clamp(24px,4.5vw,92px)] leading-[0.95] tracking-[-0.035em] transition-colors duration-300 ${
               copied
                 ? "is-copied bg-[#B4A1FB] text-[#0B0911]"
                 : "text-[#EDECF1] hover:text-[#B4A1FB]"
@@ -670,8 +668,8 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
         </div>
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2 mt-6 mono text-[10.5px] text-[#A4A2A9]">
-          <span>NEXT GEN CREATIVE &amp; AI DESIGNER</span>
-          <span>HUMAN TASTE × AI SPEED</span>
+          <span>WEB DEVELOPMENT &amp; UI/UX SPECIALIST</span>
+          <span>DESIGN WITH PURPOSE × CODE WITH IMPACT</span>
         </div>
       </div>
 
