@@ -515,12 +515,8 @@ html.nav-hidden #nav {
 }
 
 .nav-mark {
-  font-family: var(--f-display);
-  font-weight: 900;
-  font-size: clamp(19px, 1.45vw, 27px);
-  letter-spacing: -0.04em;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   color: #ffffff;
   text-decoration: none;
 }

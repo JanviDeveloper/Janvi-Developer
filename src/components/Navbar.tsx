@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { BRAND } from "@/data/portfolio";
+import { assetUrl } from "@/lib/assets";
 import { SwapText } from "./SwapText";
 import { soundEngine } from "@/lib/sound";
 
@@ -77,12 +78,17 @@ export function Navbar({
       <header id="nav">
         <a
           href="#identity"
-          className="nav-mark"
+          className="nav-mark shrink-0"
           onClick={(e) => handleLinkClick(e, "identity")}
           aria-label="Home"
         >
-          <span>{BRAND.initials}</span>
-          <span className="sq sq--white" />
+          <img
+            src={assetUrl("/images/logo.png")}
+            alt={BRAND.fullName}
+            width={930}
+            height={216}
+            className="h-[26px] md:h-[clamp(26px,2.1vw,36px)] w-auto block transition-transform duration-300 hover:scale-[1.03]"
+          />
         </a>
 
         <div className="nav-right">
