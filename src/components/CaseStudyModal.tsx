@@ -88,6 +88,7 @@ export function CaseStudyModal({
             </a>
             <button
               type="button"
+              data-sound-toggle="true"
               onClick={onToggleSound}
               className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-[#EDECF1]/85"
             >
@@ -242,7 +243,7 @@ export function CaseStudyModal({
         <button
           type="button"
           onClick={() => {
-            soundEngine.playTick(600, 0.04);
+            soundEngine.playNext();
             onSelectProject(nextProject);
           }}
           className="w-full text-left px-[var(--m)] py-20 border-t border-[var(--line)] bg-[#140C23]/40 hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors group"

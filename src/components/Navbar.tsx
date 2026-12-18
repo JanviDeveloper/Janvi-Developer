@@ -121,6 +121,7 @@ export function Navbar({
 
             <button
               type="button"
+              data-sound-toggle="true"
               className="nav-tool-btn"
               aria-pressed={soundOn}
               onClick={onToggleSound}
@@ -139,8 +140,12 @@ export function Navbar({
               className="nav-menu-btn"
               aria-expanded={menuOpen}
               onClick={() => {
-                soundEngine.playTick(520, 0.03);
-                setMenuOpen((v) => !v);
+                setMenuOpen((v) => {
+                  const next = !v;
+                  if (next) soundEngine.playOpen();
+                  else soundEngine.playClose();
+                  return next;
+                });
               }}
             >
               <span>{menuOpen ? "CLOSE" : "MENU"}</span>

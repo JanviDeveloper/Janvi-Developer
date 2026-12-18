@@ -17,12 +17,14 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
   const [roleIdx, setRoleIdx] = useState(0);
   const [copied, setCopied] = useState(false);
   const [amsTime, setAmsTime] = useState("12:00");
-  const [badgeAngle, setBadgeAngle] = useState(0);
+  const [curveOffset, setCurveOffset] = useState(-12);
+  const [draggingCurve, setDraggingCurve] = useState(false);
   const [measureHeight, setMeasureHeight] = useState(132);
   const [measureLeft, setMeasureLeft] = useState(0);
 
-  const draggingBadgeRef = useRef(false);
+  const draggingCurveRef = useRef(false);
   const lastXRef = useRef(0);
+  const dragTickAccumRef = useRef(0);
 
   const lockupRef = useRef<HTMLDivElement>(null);
   const sigNameRef = useRef<HTMLDivElement>(null);
@@ -426,7 +428,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
   }, []);
 
   const handleCopyEmail = async () => {
-    soundEngine.playTick(720, 0.05);
+    soundEngine.playNext(0.35);
     try {
       await navigator.clipboard.writeText(BRAND.email);
     } catch {
@@ -446,7 +448,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
       id="signature"
       className="relative z-20 bg-[#0C0815] text-[#EDECF1] border-t border-[var(--line)] overflow-hidden"
     >
-      {/* Top Giant Marquee (.mq) + Draggable Curved SVG Badge */}
+      {/* Top Giant Marquee (.mq) */}
       <div className="relative border-b border-[var(--line)] py-8 md:py-12 overflow-hidden">
         <div className="mq-track">
           {[0, 1].map((dup) => (
@@ -463,49 +465,72 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
             </div>
           ))}
         </div>
+      </div>
 
-        {/* Interactive Draggable Curved Text Badge */}
-        <div
-          data-cursor-label="DRAG"
-          onPointerDown={(e) => {
-            draggingBadgeRef.current = true;
-            lastXRef.current = e.clientX;
-          }}
-          onPointerMove={(e) => {
-            if (!draggingBadgeRef.current) return;
-            const dx = e.clientX - lastXRef.current;
-            lastXRef.current = e.clientX;
-            setBadgeAngle((a) => a + dx * 0.7);
-          }}
-          onPointerUp={() => {
-            draggingBadgeRef.current = false;
-          }}
-          onPointerLeave={() => {
-            draggingBadgeRef.current = false;
-          }}
-          className="hidden md:flex absolute right-[var(--m)] top-1/2 -translate-y-1/2 w-28 h-28 items-center justify-center bg-[#0C0815]/90 border border-[#EDECF1]/25 rounded-full select-none cursor-grab active:cursor-grabbing"
-          style={{ transform: `translateY(-50%) rotate(${badgeAngle}deg)` }}
+      {/* Reference Interactive Draggable Curved Hollow-Stroke SVG Ribbon (.cl) */}
+      <div
+        data-cursor-label="DRAG"
+        onPointerDown={(e) => {
+          draggingCurveRef.current = true;
+          setDraggingCurve(true);
+          lastXRef.current = e.clientX;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          soundEngine.playTick(3, 0.03, e.clientX / Math.max(1, window.innerWidth));
+        }}
+        onPointerMove={(e) => {
+          if (!draggingCurveRef.current) return;
+          const dx = e.clientX - lastXRef.current;
+          lastXRef.current = e.clientX;
+          dragTickAccumRef.current += Math.abs(dx);
+          if (dragTickAccumRef.current >= 42) {
+            dragTickAccumRef.current = 0;
+            soundEngine.playTick(
+              Math.floor(Math.abs(curveOffset) / 4) % 7,
+              0.028,
+              e.clientX / Math.max(1, window.innerWidth)
+            );
+          }
+          setCurveOffset((prev) => {
+            const next = prev + dx * 0.045;
+            if (next > 0) return next - 50;
+            if (next < -50) return next + 50;
+            return next;
+          });
+        }}
+        onPointerUp={() => {
+          draggingCurveRef.current = false;
+          setDraggingCurve(false);
+        }}
+        onPointerCancel={() => {
+          draggingCurveRef.current = false;
+          setDraggingCurve(false);
+        }}
+        className={`relative border-b border-[var(--line)] overflow-hidden select-none touch-pan-y cursor-grab active:cursor-grabbing ${
+          draggingCurve ? "is-dragging" : ""
+        }`}
+      >
+        <svg
+          viewBox="0 0 1440 210"
+          className="w-full h-[96px] md:h-[170px] block overflow-visible"
+          preserveAspectRatio="xMidYMid slice"
+          aria-label="Available for work interactive ribbon"
         >
-          <svg viewBox="0 0 120 120" className="w-full h-full">
-            <defs>
-              <path
-                id="badge-circle"
-                d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
-              />
-            </defs>
-            <text
-              fill="#EDECF1"
-              fontSize="8.3"
-              fontFamily="var(--f-mono)"
-              letterSpacing="1.4"
-            >
-              <textPath href="#badge-circle">
-                LET’S WORK ✦ AVAILABLE FOR WORK ✦ LIVE ✦
-              </textPath>
-            </text>
-          </svg>
-          <span className="absolute w-2.5 h-2.5 bg-[#B4A1FB]" />
-        </div>
+          <defs>
+            <path id="curve-ribbon-path" d="M-120,42 Q720,210 1560,42" />
+          </defs>
+          <text
+            className="cl-text"
+            fontSize="82"
+            letterSpacing="-2.5"
+            style={{
+              stroke: draggingCurve ? "#B4A1FB" : undefined,
+            }}
+          >
+            <textPath href="#curve-ribbon-path" startOffset={`${curveOffset}%`}>
+              LET&apos;S WORK ✦ AVAILABLE FOR WORK ✦ WORLDWIDE ✦ LET&apos;S WORK ✦ AVAILABLE FOR WORK ✦ WORLDWIDE ✦ LET&apos;S WORK ✦ AVAILABLE FOR WORK ✦ WORLDWIDE ✦
+            </textPath>
+          </text>
+        </svg>
       </div>
 
       {/* Contact Block (#contact) */}
@@ -536,7 +561,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
         <div className="flex flex-wrap items-center gap-3 mono mb-10">
           <span className="w-2 h-2 bg-[#B4A1FB] blink-dot" />
           <span className="text-[#A4A2A9]">AVAILABLE FOR</span>
-          <span className="px-2.5 py-1 border border-[#B4A1FB]/50 text-[#EDECF1]">
+          <span className="px-3 py-1 bg-[#EDECF1] text-[#0B0911] font-semibold">
             {CONTACT_ROLES[roleIdx]}
           </span>
         </div>

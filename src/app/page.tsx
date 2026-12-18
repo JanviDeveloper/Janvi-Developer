@@ -37,6 +37,80 @@ export default function HomePage() {
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [glitchCount, setGlitchCount] = useState(0);
 
+  useEffect(() => {
+    const unsubscribe = soundEngine.subscribe(setSoundOn);
+
+    // Restore persisted sound preference cleanly and unlock AudioContext on first gesture
+    if (soundEngine.getStoredPreference()) {
+      soundEngine.setEnabled(true, false);
+    }
+
+    const onFirstGesture = () => {
+      soundEngine.unlockFromGesture();
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { once: true, passive: true });
+    window.addEventListener("keydown", onFirstGesture, { once: true, passive: true });
+
+    // M hotkey toggles sound globally; Escape / keystrokes respect active inputs
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+      if (!isInput && (e.key === "m" || e.key === "M") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        soundEngine.setEnabled(!soundEngine.isEnabled());
+      } else if (!isInput && e.key.length === 1) {
+        soundEngine.playKey(0.5);
+      }
+    };
+
+    const onVisibility = () => {
+      soundEngine.handleVisibilityChange();
+    };
+
+    // Global spatial hover & click SFX across interactive elements
+    let lastHoverHost: HTMLElement | null = null;
+    const onPointerOver = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const target = e.target as HTMLElement | null;
+      const host = target?.closest(
+        "a, button, [role='button'], .svc-row, [data-cursor-box]"
+      ) as HTMLElement | null;
+      if (!host || host === lastHoverHost) return;
+      lastHoverHost = host;
+      soundEngine.playHover(e.clientX / Math.max(1, window.innerWidth));
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const host = target?.closest("a, button, [role='button']") as HTMLElement | null;
+      if (!host || host.hasAttribute("data-sound-toggle")) return;
+      soundEngine.playClick(e.clientX / Math.max(1, window.innerWidth));
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("pointerover", onPointerOver, { passive: true });
+    document.addEventListener("pointerdown", onPointerDown, { passive: true });
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("pointerover", onPointerOver);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, []);
+
+  // Sync active chapter chord to ambient harmonic pad
+  useEffect(() => {
+    const chIdx = introVisible ? introChapterIdx : activeChapterIndex;
+    soundEngine.setChapter(chIdx);
+  }, [activeChapterIndex, introChapterIdx, introVisible]);
+
   // Initialize Lenis smooth scroll + GSAP ScrollTrigger sync
   useEffect(() => {
     const lenis = new Lenis({
@@ -71,12 +145,22 @@ export default function HomePage() {
     }
   }, []);
 
-  // Scroll tracking for HUD timecode, chapter indicator, and Hero->Discipline progress
+  // Scroll tracking for HUD timecode, chapter indicator, scroll-velocity audio, and Hero->Discipline progress
   useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let lastScrollTime = performance.now();
+
     const onScroll = () => {
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
       const y = window.scrollY;
+      const now = performance.now();
+      const dt = Math.max(0.016, (now - lastScrollTime) / 1000);
+      const pxPerSec = Math.abs(y - lastScrollY) / dt;
+      lastScrollY = y;
+      lastScrollTime = now;
+      soundEngine.onScrollVelocity(pxPerSec);
+
       const totalP = docHeight > 0 ? Math.max(0, Math.min(1, y / docHeight)) : 0;
       setScrollProgress(totalP);
 
@@ -130,11 +214,12 @@ export default function HomePage() {
   }, []);
 
   const handleToggleSound = useCallback(() => {
-    setSoundOn((prev) => {
-      const next = !prev;
-      soundEngine.setEnabled(next);
-      return next;
-    });
+    soundEngine.setEnabled(!soundEngine.isEnabled());
+  }, []);
+
+  const handleOpenProject = useCallback((project: ProjectItem) => {
+    soundEngine.playOpen();
+    setActiveProject(project);
   }, []);
 
   const handleNavigate = useCallback((id: string) => {
@@ -148,6 +233,7 @@ export default function HomePage() {
   }, []);
 
   const handleCloseProject = useCallback(() => {
+    soundEngine.playClose();
     setActiveProject(null);
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
@@ -177,6 +263,7 @@ export default function HomePage() {
           soundOn={soundOn}
           onToggleSound={handleToggleSound}
           onReplayFilm={() => {
+            soundEngine.playOpen();
             setIntroProgress(0);
             setIntroChapterIdx(0);
             setIntroVisible(true);
@@ -202,17 +289,21 @@ export default function HomePage() {
         sectionRef={identityRef}
         disciplineProgress={disciplineProgress}
         onWatchFilm={() => {
+          soundEngine.playOpen();
           setIntroProgress(0);
           setIntroChapterIdx(0);
           setIntroVisible(true);
         }}
         onSeeWork={() => handleNavigate("work")}
         onConnect={() => handleNavigate("contact")}
-        onTitleHover={() => setGlitchCount((c) => c + 1)}
+        onTitleHover={() => {
+          soundEngine.playGlitch();
+          setGlitchCount((c) => c + 1);
+        }}
       />
 
       {/* 05. Selected Work / Sticky Stacked Portfolio */}
-      <SelectedWork onOpenProject={(p) => setActiveProject(p)} />
+      <SelectedWork onOpenProject={handleOpenProject} />
 
       {/* 06. Manifesto */}
       <ManifestoSection />

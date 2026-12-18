@@ -77,7 +77,7 @@ export function CinematicIntro({
   const triggerReveal = () => {
     if (exiting) return;
     setExiting(true);
-    soundEngine.playTick(740, 0.06);
+    soundEngine.playClose();
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -138,10 +138,12 @@ export function CinematicIntro({
       <div className="intro-film-ui fixed top-[calc(var(--frame)+14px)] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3">
         <button
           type="button"
+          data-sound-toggle="true"
           onClick={onToggleSound}
           className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A0712]/90 border border-[#EDECF1]/35 text-[#EDECF1] font-mono text-[11px] uppercase tracking-[0.1em] hover:border-[#B4A1FB] transition-colors"
         >
           <span className="hs-bars" aria-hidden="true">
+            <i />
             <i />
             <i />
             <i />
