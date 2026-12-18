@@ -45,11 +45,11 @@ export default function HomePage() {
       soundEngine.setEnabled(true, false);
     }
 
-    const onFirstGesture = () => {
+    const onUnlockGesture = () => {
       soundEngine.unlockFromGesture();
     };
-    window.addEventListener("pointerdown", onFirstGesture, { once: true, passive: true });
-    window.addEventListener("keydown", onFirstGesture, { once: true, passive: true });
+    window.addEventListener("pointerdown", onUnlockGesture, { passive: true });
+    window.addEventListener("keydown", onUnlockGesture, { passive: true });
 
     // M hotkey toggles sound globally; Escape / keystrokes respect active inputs
     const onKeyDown = (e: KeyboardEvent) => {
@@ -77,7 +77,11 @@ export default function HomePage() {
       const host = target?.closest(
         "a, button, [role='button'], .svc-row, [data-cursor-box]"
       ) as HTMLElement | null;
-      if (!host || host === lastHoverHost) return;
+      if (!host) {
+        lastHoverHost = null;
+        return;
+      }
+      if (host === lastHoverHost) return;
       lastHoverHost = host;
       soundEngine.playHover(e.clientX / Math.max(1, window.innerWidth));
     };
@@ -96,8 +100,8 @@ export default function HomePage() {
 
     return () => {
       unsubscribe();
-      window.removeEventListener("pointerdown", onFirstGesture);
-      window.removeEventListener("keydown", onFirstGesture);
+      window.removeEventListener("pointerdown", onUnlockGesture);
+      window.removeEventListener("keydown", onUnlockGesture);
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerover", onPointerOver);
