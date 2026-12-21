@@ -110,9 +110,9 @@ export function AboutSection() {
 
             <div className="w-full h-full overflow-hidden bg-[#140C23]">
               <img
-                src={assetUrl("/images/about-portrait.jpg")}
+                src={assetUrl("/images/about-portrait.jpg?v=2")}
                 alt={`${BRAND.fullName} editorial portrait`}
-                className="about-fig-img w-full h-full object-cover object-top grayscale contrast-[1.08] brightness-105"
+                className="about-fig-img w-full h-full object-cover object-top contrast-[1.03]"
               />
             </div>
           </div>
