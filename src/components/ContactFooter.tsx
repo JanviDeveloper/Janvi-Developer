@@ -573,7 +573,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
             onClick={handleCopyEmail}
             data-cursor-box="true"
             data-cursor-label={copied ? "COPIED!" : "COPY EMAIL"}
-            className={`mail-btn relative px-3 py-2 md:px-5 md:py-3 font-display font-black text-[5vw] md:text-[clamp(24px,4.5vw,92px)] leading-[0.95] tracking-[-0.035em] transition-colors duration-300 ${
+            className={`mail-btn relative px-3 py-2 md:px-5 md:py-3 font-display font-black text-[clamp(16px,4.8vw,26px)] md:text-[clamp(24px,4.5vw,92px)] leading-[0.95] tracking-[-0.035em] whitespace-nowrap max-w-full transition-colors duration-300 ${
               copied
                 ? "is-copied bg-[#B4A1FB] text-[#0B0911]"
                 : "text-[#EDECF1] hover:text-[#B4A1FB]"
@@ -584,7 +584,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
             <span className="absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
             <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
 
-            <span className="absolute -top-6 left-0 px-2 py-0.5 bg-[#EDECF1] text-[#0B0911] font-mono text-[10px] tracking-[0.08em] uppercase">
+            <span className="absolute -top-6 left-0 px-2 py-0.5 bg-[#EDECF1] text-[#0B0911] font-mono text-[9px] md:text-[10px] tracking-[0.08em] uppercase">
               Text / Email — click to copy
             </span>
 
@@ -624,7 +624,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
       <div className="px-[var(--m)] pt-12 pb-16">
         <div
           ref={lockupRef}
-          className="sig-lockup relative grid justify-items-center text-center [--sig-fs:clamp(36px,11.2vw,260px)] md:[--sig-fs:clamp(54px,12.4vw,260px)]"
+          className="sig-lockup relative grid justify-items-center text-center [--sig-fs:clamp(31px,10.5vw,260px)] md:[--sig-fs:clamp(54px,12.4vw,260px)]"
         >
           {/* Dashed Cap & Baseline Guides */}
           <div
@@ -699,7 +699,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
       </div>
 
       {/* Bottom Footer Bar (.foot) */}
-      <footer className="foot px-[var(--m)] py-4 pb-[calc(var(--frame)+84px)] border-t border-[var(--line)]">
+      <footer className="foot px-[var(--m)] py-4 pb-[calc(var(--frame)+96px)] md:pb-[calc(var(--frame)+84px)] border-t border-[var(--line)]">
         <div className="grid grid-cols-2 md:grid-cols-3 items-center gap-y-3 font-mono text-[length:var(--t-label)] text-[#A4A2A9]">
           <div className="col-span-2 md:col-span-1 text-[#EDECF1]/80">
             {BRAND.copyright}

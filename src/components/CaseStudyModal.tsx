@@ -61,10 +61,19 @@ export function CaseStudyModal({
         aria-label={`${project.title} case study`}
       >
         {/* Top Fixed Modal Chrome */}
-        <div className="fixed top-6 inset-x-0 z-[90] flex items-center justify-between px-[var(--m)] pointer-events-none">
+        <div className="fixed top-4 md:top-6 inset-x-0 z-[90] flex items-center justify-between gap-2 px-[var(--m)] pointer-events-none">
           <div className="mono text-[#A4A2A9] hidden md:block">
             {project.num} / {ALL_WORK_PROJECTS.length} — {project.title}
           </div>
+
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="pointer-events-auto md:hidden px-3 py-1.5 border border-[#B4A1FB] bg-[#0C0815]/90 text-[#B4A1FB] font-mono text-[10px] uppercase tracking-[0.08em] whitespace-nowrap"
+          >
+            LIVE ↗
+          </a>
 
           <button
             type="button"
@@ -72,7 +81,7 @@ export function CaseStudyModal({
               soundEngine.playTick(480, 0.04);
               onClose();
             }}
-            className="pointer-events-auto mx-auto md:mx-0 px-5 py-2 rounded-full bg-[#EDECF1] text-[#0B0911] font-mono text-[11px] font-medium uppercase tracking-[0.12em] hover:bg-[#B4A1FB] transition-colors"
+            className="pointer-events-auto md:mx-0 px-4 md:px-5 py-1.5 md:py-2 rounded-full bg-[#EDECF1] text-[#0B0911] font-mono text-[10px] md:text-[11px] font-medium uppercase tracking-[0.12em] hover:bg-[#B4A1FB] transition-colors whitespace-nowrap"
           >
             CLOSE ESC
           </button>

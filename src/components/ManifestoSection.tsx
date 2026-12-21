@@ -811,7 +811,7 @@ export function ManifestoSection() {
                 >
                   <span
                     ref={wpWordRef}
-                    className={`relative inline-flex items-center px-3 text-[clamp(48px,10.2vw,190px)] leading-[0.84] transition-colors ${
+                    className={`relative inline-flex items-center px-3 text-[clamp(34px,9.2vw,190px)] leading-[0.84] transition-colors ${
                       wpHighlighted ? "bg-[#B4A1FB]/40" : ""
                     } ${wpIsLavender ? "text-[#B4A1FB]" : "text-[#EDECF1]"}`}
                   >
@@ -840,7 +840,7 @@ export function ManifestoSection() {
               {/* Line 3: DEVELOPER */}
               <div className="overflow-clip">
                 <div
-                  className="text-[clamp(46px,9.6vw,178px)] leading-[0.84] text-[#EDECF1] will-change-transform"
+                  className="text-[clamp(34px,9.2vw,178px)] leading-[0.84] text-[#EDECF1] will-change-transform"
                   style={{
                     opacity: devIn,
                     transform: `translate3d(0, ${((1 - devIn) * 110).toFixed(1)}%, 0)`,
@@ -880,7 +880,7 @@ export function ManifestoSection() {
               NO SHORTCUTS. JUST QUALITY.
             </div>
 
-            <h2 className="font-display font-black uppercase text-[clamp(52px,11vw,210px)] leading-[0.84] tracking-[-0.045em]">
+            <h2 className="font-display font-black uppercase text-[clamp(36px,9.8vw,210px)] leading-[0.84] tracking-[-0.045em]">
               {["CUSTOM", "SOLUTIONS"].map((word, idx) => {
                 const enter = easeOutExpo(seg(tlTime, 10.75 + idx * 0.1, 11.7 + idx * 0.1));
                 const exit = easeInPower3(seg(tlTime, 13.15 + idx * 0.05, 13.7 + idx * 0.05));
@@ -1020,7 +1020,7 @@ export function ManifestoSection() {
                     return (
                       <div
                         key={rowIdx}
-                        className={`font-mono font-medium uppercase whitespace-nowrap tracking-[0.04em] leading-[1.35] text-[clamp(15px,3.4vw,66px)] ${
+                        className={`font-mono font-medium uppercase whitespace-nowrap tracking-[0.04em] leading-[1.35] text-[clamp(11.5px,3.1vw,66px)] ${
                           isMid ? "text-[#0B0911]" : "text-transparent"
                         }`}
                         style={
@@ -1068,7 +1068,7 @@ export function ManifestoSection() {
                 </div>
 
                 {/* Massive EXECUTION + Lavender Square Period + Pen Underline */}
-                <div className="inline-flex items-baseline font-display font-black uppercase text-[clamp(44px,12.2vw,210px)] leading-[0.82] tracking-[-0.05em]">
+                <div className="inline-flex items-baseline font-display font-black uppercase text-[clamp(36px,11.2vw,210px)] leading-[0.82] tracking-[-0.05em]">
                   <span ref={execWordRef} className="relative inline-block">
                     {execChars.map((ch, i) => {
                       const enter = easeOutExpo(

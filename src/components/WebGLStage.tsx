@@ -282,8 +282,8 @@ function drawHeroTypographyCanvas(
     ctx.globalAlpha = heroFade;
     ctx.translate(0, introShiftY);
 
-    let nameFontSize = isMobile ? w * 0.125 : w * 0.098;
-    let imFontSize = Math.min(44, Math.max(16, w * 0.024));
+    let nameFontSize = isMobile ? w * 0.118 : w * 0.098;
+    let imFontSize = Math.min(44, Math.max(15, w * 0.024));
     const blockPadX = isMobile ? 10 : 22;
     const maxTextW = Math.max(160, w - margin * 2 - blockPadX * 2);
 
@@ -300,9 +300,9 @@ function drawHeroTypographyCanvas(
     const nameWidth = nameMetrics.width;
 
     const blockLeft = (w - nameWidth) * 0.5;
-    const centerY = h * 0.5;
+    const centerY = isMobile ? h * 0.55 : h * 0.5;
     const nameBaselineY = centerY + nameFontSize * 0.34;
-    const imBaselineY = nameBaselineY - nameFontSize * 0.84;
+    const imBaselineY = nameBaselineY - nameFontSize * (isMobile ? 1.02 : 0.84);
 
     if (!isMobile) {
       const bLeft = blockLeft - blockPadX;
@@ -352,7 +352,7 @@ function drawHeroTypographyCanvas(
   const introSize = isMobile
     ? Math.min(17, Math.max(13, w * 0.038))
     : Math.min(26, Math.max(14.5, w * 0.0145));
-  const introBottom = frame + (isMobile ? 132 : 56);
+  const introBottom = frame + (isMobile ? 148 : 56);
   const lineHeight = introSize * 1.24;
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `600 ${introSize}px "Satoshi", sans-serif`;
@@ -1063,13 +1063,13 @@ export function WebGLStage({
       silUniforms.uScroll.value = dp;
 
       // Silhouette choreography: Center -> Bottom-Right (NEXT GEN CREATIVE.) -> Enlarged Center (AI DESIGNER)
-      const baseScale = isMobile ? 0.92 : 1.0;
-      const rightX = isMobile ? 0.62 : 1.55;
-      const rightY = isMobile ? -1.05 : -1.18;
-      const rightScale = baseScale * (isMobile ? 0.54 : 0.58);
-      const discX = isMobile ? 0.06 : 0.16;
-      const discY = isMobile ? -0.32 : -0.22;
-      const discScale = baseScale * (isMobile ? 1.04 : 1.15);
+      const baseScale = isMobile ? 0.82 : 1.0;
+      const rightX = isMobile ? 0.42 : 1.55;
+      const rightY = isMobile ? -1.12 : -1.18;
+      const rightScale = baseScale * (isMobile ? 0.50 : 0.58);
+      const discX = isMobile ? 0.04 : 0.16;
+      const discY = isMobile ? -0.36 : -0.22;
+      const discScale = baseScale * (isMobile ? 0.96 : 1.15);
 
       const silX = rightX * toNext * (1 - toDisc) + discX * toDisc;
       const silY = -0.35 + (rightY + 0.35) * toNext * (1 - toDisc) + (discY + 0.35) * toDisc;
@@ -1115,9 +1115,9 @@ export function WebGLStage({
       wheelVel *= Math.pow(0.06, dt);
 
       const cardFade = Math.max(0, 1 - smooth01(0.46, 0.60, dp));
-      const radiusX = (isMobile ? 2.0 : 2.95) * (1 + toNext * 0.14);
-      const radiusZ = (isMobile ? 1.65 : 2.05) * (1 + toNext * 0.14);
-      const haloY = (isMobile ? 1.12 : 1.25) - toNext * 0.42;
+      const radiusX = (isMobile ? 1.42 : 2.95) * (1 + toNext * 0.14);
+      const radiusZ = (isMobile ? 1.25 : 2.05) * (1 + toNext * 0.14);
+      const haloY = (isMobile ? 1.46 : 1.25) - toNext * (isMobile ? 0.34 : 0.42);
       const showGhosts = (Math.abs(totalOmega) > 0.72 || shiftBoost > 0.12) && cardFade > 0.15;
 
       cardEntries.forEach((entry, idx) => {
@@ -1126,7 +1126,8 @@ export function WebGLStage({
         const z = Math.sin(a) * radiusZ;
         const y = haloY + Math.sin(a * 2.0 + t * 0.4) * 0.12;
 
-        const targetScale = hoveredIdx === idx ? 1.24 : 1.0 + toNext * 0.16;
+        const targetScale =
+          hoveredIdx === idx ? 1.24 : (isMobile ? 0.74 : 1.0) + toNext * 0.14;
         entry.hoverScale += (targetScale - entry.hoverScale) * 0.14;
         entry.spinCurrent += (entry.spinTarget - entry.spinCurrent) * 0.12;
 

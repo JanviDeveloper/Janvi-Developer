@@ -135,12 +135,12 @@ export function CinematicIntro({
       </div>
 
       {/* Top-center Film UI controls */}
-      <div className="intro-film-ui fixed top-[calc(var(--frame)+14px)] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3">
+      <div className="intro-film-ui fixed top-[calc(var(--frame)+14px)] left-1/2 -translate-x-1/2 z-[60] flex w-max max-w-[calc(100vw-28px)] items-center gap-2 md:gap-3">
         <button
           type="button"
           data-sound-toggle="true"
           onClick={onToggleSound}
-          className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#0A0712]/90 border border-[#EDECF1]/35 text-[#EDECF1] font-mono text-[11px] uppercase tracking-[0.1em] hover:border-[#B4A1FB] transition-colors"
+          className="inline-flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-3.5 md:py-2 bg-[#0A0712]/90 border border-[#EDECF1]/35 text-[#EDECF1] font-mono text-[10px] md:text-[11px] uppercase tracking-[0.08em] md:tracking-[0.1em] hover:border-[#B4A1FB] transition-colors whitespace-nowrap shrink-0"
         >
           <span className="hs-bars" aria-hidden="true">
             <i />
@@ -154,24 +154,24 @@ export function CinematicIntro({
         <button
           type="button"
           onClick={triggerReveal}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#0A0712]/90 border border-[#EDECF1]/35 text-[#EDECF1] font-mono text-[11px] uppercase tracking-[0.1em] hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors"
+          className="inline-flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-[#0A0712]/90 border border-[#EDECF1]/35 text-[#EDECF1] font-mono text-[10px] md:text-[11px] uppercase tracking-[0.08em] md:tracking-[0.1em] hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors whitespace-nowrap shrink-0"
         >
           <span>SKIP INTRO →</span>
         </button>
       </div>
 
       {/* Kinetic Typography Cut Layer */}
-      <div className="relative z-10 flex flex-col items-center justify-center text-center px-6">
-        <div className="mono text-[#B4A1FB] mb-5 tracking-[0.16em]">
+      <div className="relative z-10 flex flex-col items-center justify-center text-center px-5 md:px-6 max-w-full">
+        <div className="mono text-[#B4A1FB] mb-6 md:mb-5 tracking-[0.16em]">
           {beat.accent}
         </div>
 
         {/* Central Figma Selection Box + Kinetic Headline */}
-        <div className="relative inline-flex items-center justify-center px-8 py-6">
+        <div className="relative inline-flex items-center justify-center px-5 py-5 md:px-8 md:py-6 max-w-[90vw]">
           <div
             ref={revealRef}
             className="intro-box absolute inset-0 border border-[#B4A1FB] pointer-events-none flex items-center justify-center"
-            style={{ minWidth: 184, minHeight: 120 }}
+            style={{ minWidth: 164, minHeight: 96 }}
           >
             {/* Corner Handles */}
             <span className="absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
@@ -180,19 +180,19 @@ export function CinematicIntro({
             <span className="absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
 
             {/* Top-left Figma Layer Tag */}
-            <span className="absolute -top-6 left-0 px-2 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[10px] tracking-[0.06em] whitespace-nowrap">
+            <span className="absolute -top-6 left-0 px-2 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[9px] md:text-[10px] tracking-[0.06em] whitespace-nowrap">
               Text / Hero — Satoshi Black
             </span>
 
             {/* Bottom Dimension Badge */}
-            <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[10px] tracking-[0.08em] whitespace-nowrap">
+            <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[#B4A1FB] text-[#0B0911] font-mono text-[9px] md:text-[10px] tracking-[0.08em] whitespace-nowrap">
               {exiting ? "W 1440 × H 900" : "W 104 × H 120"}
             </span>
           </div>
 
           <h1
             key={beat.headline}
-            className="font-display font-black uppercase text-[clamp(44px,9vw,150px)] leading-[0.86] tracking-[-0.04em] text-[#EDECF1] transition-all duration-150"
+            className="font-display font-black uppercase text-[clamp(30px,8.5vw,150px)] leading-[0.88] tracking-[-0.04em] text-[#EDECF1] transition-all duration-150"
           >
             {beat.headline}
             <span className="inline-block w-[0.06em] h-[0.85em] bg-[#B4A1FB] ml-2 align-middle blink-dot" />
@@ -200,7 +200,7 @@ export function CinematicIntro({
         </div>
 
         {/* Chapter Pill */}
-        <div className="mt-10 mono text-[#A4A2A9]">{beat.sub}</div>
+        <div className="mt-12 md:mt-10 mono text-[#A4A2A9]">{beat.sub}</div>
       </div>
 
       {/* Bottom 8-Chapter Timeline Strip */}

@@ -416,7 +416,7 @@ function ProjectCarousel3D({
               </div>
 
               <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
-                <div className="font-display font-black uppercase text-[12px] md:text-[15px] leading-[0.95] text-[#EDECF1] truncate">
+                <div className="font-display font-black uppercase text-[11px] md:text-[15px] leading-[1.02] text-[#EDECF1] line-clamp-2">
                   {slide.title}
                 </div>
                 <div className="font-mono text-[8.5px] text-[#A4A2A9] truncate mt-0.5">
@@ -644,6 +644,10 @@ function ProjectPhones3D({ project }: { project: ProjectItem }) {
  * Kinetic Single Showcase for Editorial / Brand / Film Cards
  */
 function ProjectSingleVisual({ project }: { project: ProjectItem }) {
+  const cleanLabel =
+    project.tag && project.tag.toLowerCase().includes(project.domain.toLowerCase())
+      ? project.tag
+      : `${project.domain} / ${project.tag}`;
   return (
     <div className="relative w-full h-full bg-[#090711] overflow-hidden">
       <img
@@ -652,8 +656,8 @@ function ProjectSingleVisual({ project }: { project: ProjectItem }) {
         className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0C0815]/85 via-[#0C0815]/10 to-[#0C0815]/30 pointer-events-none" />
-      <div className="absolute bottom-3.5 left-3.5 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[10px] text-[#EDECF1]">
-        {project.domain} / {project.tag}
+      <div className="absolute bottom-3 left-3 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[9.5px] md:text-[10px] text-[#EDECF1] max-w-[calc(100%-24px)] truncate">
+        {cleanLabel}
       </div>
     </div>
   );
@@ -754,7 +758,7 @@ function WorkShowcaseCard({
     >
       <div className="wk-shade absolute inset-0 bg-[#040306] opacity-0 pointer-events-none z-30" />
 
-      <div className="wk-inner relative z-10 w-full px-[var(--m)] py-20 md:pt-20 md:pb-24 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-[2.2vw] items-center origin-center will-change-transform">
+      <div className="wk-inner relative z-10 w-full px-[var(--m)] pt-24 pb-28 md:pt-20 md:pb-24 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-[2.2vw] items-center origin-center will-change-transform">
         {/* Media Frame (8 Cols) with External Figma Header, Selection Handles & Dimension Pill */}
         <div
           className={`${
@@ -783,7 +787,15 @@ function WorkShowcaseCard({
               }}
               onPointerMove={handleFrameMove}
               onPointerLeave={handleFrameLeave}
-              className="wk-frame group relative w-full h-[320px] md:h-[min(70vh,46vw)] border border-[#EDECF1]/16 overflow-visible cursor-pointer"
+              className={`wk-frame group relative w-full ${
+                idx === 0 ||
+                idx === 2 ||
+                project.mediaKind === "carousel" ||
+                project.mediaKind === "sola" ||
+                project.mediaKind === "phones"
+                  ? "h-[330px] md:h-[min(70vh,46vw)]"
+                  : "aspect-[16/10] md:aspect-auto md:h-[min(70vh,46vw)]"
+              } border border-[#EDECF1]/16 overflow-visible cursor-pointer`}
             >
               <div className="wk-par w-full h-full overflow-hidden">{renderMedia()}</div>
 
@@ -994,7 +1006,7 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
       {/* COMPLETE ARCHIVE — ALL 31 LIVE PROJECTS */}
       <div
         id="all-work"
-        className="relative z-20 bg-[#0C0815] px-[var(--m)] py-24 md:py-32 border-t border-[#EDECF1]/25"
+        className="relative z-20 bg-[#0C0815] px-[var(--m)] pt-20 pb-28 md:py-32 border-t border-[#EDECF1]/25"
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
           <div>
@@ -1020,7 +1032,7 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-2 mb-10">
+        <div className="flex flex-nowrap md:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 mb-8 pb-2 -mx-[var(--m)] px-[var(--m)] md:mx-0 md:px-0">
           {CATEGORIES.map((cat) => {
             const count =
               cat === "ALL"
@@ -1035,7 +1047,7 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
                   soundEngine.playTick(540, 0.03);
                   setActiveCat(cat);
                 }}
-                className={`px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] border transition-colors ${
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 font-mono text-[10px] md:text-[10.5px] uppercase tracking-[0.1em] border transition-colors ${
                   active
                     ? "bg-[#B4A1FB] text-[#0B0911] border-[#B4A1FB]"
                     : "bg-transparent text-[#A4A2A9] border-[#EDECF1]/20 hover:border-[#EDECF1]/60 hover:text-[#EDECF1]"

@@ -48,7 +48,7 @@ export function HeroIdentity({
 
   // Smooth phase interpolation synced with WebGLStage 3-act choreography
   const heroFade = Math.max(0, 1 - disciplineProgress * 5.2);
-  const discReveal = Math.max(0, Math.min(1, (disciplineProgress - 0.62) / 0.22));
+  const discReveal = Math.max(0, Math.min(1, (disciplineProgress - 0.56) / 0.16));
 
   return (
     <section
@@ -82,20 +82,20 @@ export function HeroIdentity({
 
         {/* Hero Foreground UI (.hero-ui) */}
         <div
-          className="hero-ui relative z-20 h-full w-full flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+78px)] pb-[calc(var(--frame)+56px)] pointer-events-none"
+          className="hero-ui relative z-20 h-full w-full flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+68px)] md:pt-[calc(var(--frame)+78px)] pb-[calc(var(--frame)+78px)] md:pb-[calc(var(--frame)+56px)] pointer-events-none"
           style={{
             opacity: heroFade < 0.99 ? heroFade : undefined,
             pointerEvents: heroFade > 0.25 ? "auto" : "none",
           }}
         >
           {/* Top-left horizontal TrueFocus discipline bar matching reference */}
-          <div className="hero-sub flex flex-wrap items-center gap-3 md:gap-7 pointer-events-none mix-blend-difference">
+          <div className="hero-sub flex flex-wrap items-center gap-x-3 gap-y-1.5 md:gap-7 pointer-events-none mix-blend-difference max-w-full">
             {FOCUS_LABELS.map((label, idx) => {
               const active = idx === focusIdx;
               return (
                 <div
                   key={label}
-                  className={`relative px-2.5 py-1 font-mono text-[length:var(--t-label)] tracking-[0.1em] uppercase transition-all duration-300 ${
+                  className={`relative px-1.5 py-0.5 md:px-2.5 md:py-1 font-mono text-[9.5px] md:text-[length:var(--t-label)] tracking-[0.06em] md:tracking-[0.1em] uppercase transition-all duration-300 ${
                     active ? "text-white" : "text-white/45"
                   }`}
                 >
@@ -155,7 +155,7 @@ export function HeroIdentity({
         {/* Discipline Foreground Copy (.discipline) — 03 / 08 — DISCIPLINE */}
         <div
           id="discipline"
-          className="discipline absolute inset-0 z-20 flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+84px)] pb-[calc(var(--frame)+68px)] pointer-events-none"
+          className="discipline absolute inset-0 z-20 flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+72px)] md:pt-[calc(var(--frame)+84px)] pb-[calc(var(--frame)+82px)] md:pb-[calc(var(--frame)+68px)] pointer-events-none"
           style={{ opacity: discReveal }}
         >
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-8">

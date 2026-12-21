@@ -116,7 +116,7 @@ export function ServicesSection() {
             >
               <div className="svc-wipe" aria-hidden="true" />
 
-              <div className="relative z-10 grid grid-cols-[9vw_1fr_8vw] md:grid-cols-[7vw_1.25fr_1fr_6vw] gap-y-3 gap-x-4 items-center">
+              <div className="relative z-10 grid grid-cols-[36px_1fr_28px] md:grid-cols-[7vw_1.25fr_1fr_6vw] gap-y-3 gap-x-3 md:gap-x-4 items-center">
                 <div className="mono text-[#A4A2A9] group-hover:text-inherit">
                   {svc.num}
                 </div>

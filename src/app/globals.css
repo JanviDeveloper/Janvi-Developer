@@ -405,6 +405,24 @@ body {
   .hud-geo {
     display: none !important;
   }
+  .chrome-scrim--top {
+    height: 78px;
+    background: linear-gradient(
+      to bottom,
+      rgba(12, 8, 21, 0.96) 52%,
+      rgba(12, 8, 21, 0.78) 80%,
+      transparent 100%
+    );
+  }
+  .chrome-scrim--bottom {
+    height: 82px;
+    background: linear-gradient(
+      to top,
+      rgba(12, 8, 21, 0.96) 52%,
+      rgba(12, 8, 21, 0.78) 80%,
+      transparent 100%
+    );
+  }
 }
 
 .chrome-scrim--top,
@@ -688,7 +706,7 @@ html.sound-on .hs-bars i:nth-child(4) {
 
 @media (max-width: 760px) {
   .sec-title {
-    font-size: 15.4vw;
+    font-size: clamp(36px, 12.6vw, 68px);
   }
 }
 
@@ -705,7 +723,7 @@ html.sound-on .hs-bars i:nth-child(4) {
 
 @media (max-width: 760px) {
   .wk-title {
-    font-size: 12.6vw;
+    font-size: clamp(24px, 9.8vw, 52px);
   }
 }
 
@@ -721,7 +739,7 @@ html.sound-on .hs-bars i:nth-child(4) {
 
 @media (max-width: 760px) {
   .svc-t {
-    font-size: 8.6vw;
+    font-size: clamp(24px, 7.2vw, 38px);
   }
 }
 
@@ -737,7 +755,7 @@ html.sound-on .hs-bars i:nth-child(4) {
 
 @media (max-width: 760px) {
   .cta-title {
-    font-size: 17vw;
+    font-size: clamp(38px, 13vw, 72px);
   }
 }
 
@@ -885,4 +903,12 @@ html.sound-on .hs-bars i:nth-child(4) {
 
 .blink-dot {
   animation: blink-dot 1.2s steps(2, start) infinite;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

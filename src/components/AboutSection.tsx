@@ -78,11 +78,11 @@ export function AboutSection() {
     <section
       id="about"
       ref={sectionRef}
-      className="relative z-20 bg-[#0C0815] text-[#EDECF1] px-[var(--m)] py-24 md:py-[16vh] border-t border-[var(--line)]"
+      className="relative z-20 bg-[#0C0815] text-[#EDECF1] px-[var(--m)] pt-24 pb-28 md:py-[16vh] border-t border-[var(--line)]"
     >
       <div className="grid grid-cols-1 md:grid-cols-12 gap-y-12 md:gap-x-[1.2vw] items-start">
         {/* Right Column on Desktop (Portrait) — appears first on mobile */}
-        <div className="md:col-span-5 md:col-start-8 md:order-2 flex flex-col">
+        <div className="md:col-span-5 md:col-start-8 md:order-2 flex flex-col pt-6 pb-8 md:pt-0 md:pb-0">
           <div className="hidden md:block text-right font-display font-light text-[clamp(14px,1.15vw,22px)] text-[#A4A2A9] mb-4">
             {BRAND.location}
           </div>
