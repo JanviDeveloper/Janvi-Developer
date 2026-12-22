@@ -567,7 +567,7 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
         </div>
 
         {/* Email Copy CTA */}
-        <div className="mail relative inline-block mb-16">
+        <div className="mail relative inline-block mb-6">
           <button
             type="button"
             onClick={handleCopyEmail}
@@ -596,27 +596,6 @@ export function ContactFooter({ onBackToTop }: ContactFooterProps) {
               COPIED
             </span>
           )}
-        </div>
-
-        {/* 4-column Social Links */}
-        <div className="socials grid grid-cols-1 md:grid-cols-4 border-t border-b border-[var(--line)]">
-          {BRAND.socials.map((soc, idx) => (
-            <a
-              key={soc.key}
-              href={soc.href}
-              target={soc.external ? "_blank" : undefined}
-              rel={soc.external ? "noreferrer" : undefined}
-              className={`flex items-center justify-between py-5 px-2 md:px-5 font-mono text-[length:var(--t-label)] text-[#EDECF1] hover:bg-[#EDECF1] hover:text-[#0B0911] transition-colors ${
-                idx > 0 ? "border-t md:border-t-0 md:border-l border-[var(--line)]" : ""
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <span className="text-[#B4A1FB]">{soc.key}</span>
-                <span>{soc.label}</span>
-              </span>
-              <span>↗</span>
-            </a>
-          ))}
         </div>
       </div>
 
