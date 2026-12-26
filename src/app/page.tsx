@@ -36,6 +36,7 @@ export default function HomePage() {
   const [heroVisible, setHeroVisible] = useState(true);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [glitchCount, setGlitchCount] = useState(0);
+  const [autoTour, setAutoTour] = useState(false);
 
   useEffect(() => {
     const unsubscribe = soundEngine.subscribe(setSoundOn);
@@ -217,16 +218,117 @@ export default function HomePage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Automatic smooth tour scrolling through every section one by one
+  useEffect(() => {
+    if (!autoTour) return;
+
+    const getMaxScroll = () =>
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const maxAtStart = getMaxScroll();
+    let currentY = window.scrollY;
+    if (currentY >= maxAtStart - 24 && maxAtStart > 0) {
+      currentY = 0;
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { immediate: true, force: true });
+      } else {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    let rafId = 0;
+    let startAt = 0;
+    let lastAt = 0;
+    const cruiseSpeed = 270; // px/sec smooth studio pace through all chapters & cards
+
+    const step = (now: number) => {
+      if (!startAt) {
+        startAt = now;
+        lastAt = now;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastAt) / 1000));
+      lastAt = now;
+
+      const ramp = Math.min(1, (now - startAt) / 450);
+      const easeRamp = ramp * (2 - ramp);
+      const maxScroll = getMaxScroll();
+
+      currentY = Math.min(maxScroll, currentY + cruiseSpeed * easeRamp * dt);
+
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(currentY, { immediate: true, force: true });
+      } else {
+        window.scrollTo(0, currentY);
+      }
+      ScrollTrigger.update();
+
+      if (currentY >= maxScroll - 1) {
+        setAutoTour(false);
+        soundEngine.playClose();
+        return;
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    const stopOnUserInput = (e: Event) => {
+      if (e.type === "keydown") {
+        const key = (e as KeyboardEvent).key;
+        if (
+          ![
+            "ArrowDown",
+            "ArrowUp",
+            "PageDown",
+            "PageUp",
+            "Home",
+            "End",
+            " ",
+            "Escape",
+          ].includes(key)
+        ) {
+          return;
+        }
+      }
+      setAutoTour(false);
+    };
+
+    rafId = requestAnimationFrame(step);
+    window.addEventListener("wheel", stopOnUserInput, { passive: true });
+    window.addEventListener("touchmove", stopOnUserInput, { passive: true });
+    window.addEventListener("keydown", stopOnUserInput);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("wheel", stopOnUserInput);
+      window.removeEventListener("touchmove", stopOnUserInput);
+      window.removeEventListener("keydown", stopOnUserInput);
+    };
+  }, [autoTour]);
+
+  const handleToggleAutoTour = useCallback(() => {
+    setAutoTour((prev) => {
+      const next = !prev;
+      if (next) {
+        setIntroVisible(false);
+        soundEngine.playOpen();
+      } else {
+        soundEngine.playClose();
+      }
+      return next;
+    });
+  }, []);
+
   const handleToggleSound = useCallback(() => {
     soundEngine.setEnabled(!soundEngine.isEnabled());
   }, []);
 
   const handleOpenProject = useCallback((project: ProjectItem) => {
+    setAutoTour(false);
     soundEngine.playOpen();
     setActiveProject(project);
   }, []);
 
   const handleNavigate = useCallback((id: string) => {
+    setAutoTour(false);
     const target = document.getElementById(id);
     if (!target) return;
     if (lenisRef.current) {
@@ -337,6 +439,32 @@ export default function HomePage() {
         onClose={handleCloseProject}
         onSelectProject={(p) => setActiveProject(p)}
       />
+
+      {/* Fixed Bottom-Right Auto Tour Pill */}
+      {!introVisible && !activeProject && (
+        <button
+          type="button"
+          onClick={handleToggleAutoTour}
+          data-cursor-box="true"
+          data-cursor-label={autoTour ? "PAUSE" : "AUTO TOUR"}
+          aria-pressed={autoTour}
+          aria-label={
+            autoTour
+              ? "Pause automatic scroll tour"
+              : "Start automatic scroll tour"
+          }
+          className={`fixed bottom-[calc(var(--frame)+54px)] right-[calc(var(--frame)+12px)] md:bottom-[calc(var(--frame)+50px)] md:right-[var(--m)] z-[75] inline-flex items-center gap-2.5 px-4 py-2 rounded-full border backdrop-blur-md font-display text-[13px] md:text-[14px] font-medium tracking-[-0.01em] shadow-[0_8px_28px_rgba(4,3,6,0.45)] transition-all duration-300 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4A1FB] ${
+            autoTour
+              ? "bg-[#B4A1FB] text-[#0B0911] border-[#B4A1FB]"
+              : "bg-[#0B0911]/88 text-[#EDECF1] border-[#EDECF1]/30 hover:border-[#B4A1FB] hover:bg-[#140C23]/95"
+          }`}
+        >
+          <span aria-hidden="true" className="text-[11px] leading-none">
+            {autoTour ? "❚❚" : "▶"}
+          </span>
+          <span>{autoTour ? "Pause tour" : "Auto tour"}</span>
+        </button>
+      )}
     </main>
   );
 }

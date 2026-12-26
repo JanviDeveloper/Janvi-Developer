@@ -82,7 +82,7 @@ export function HeroIdentity({
 
         {/* Hero Foreground UI (.hero-ui) */}
         <div
-          className="hero-ui relative z-20 h-full w-full flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+68px)] md:pt-[calc(var(--frame)+78px)] pb-[calc(var(--frame)+78px)] md:pb-[calc(var(--frame)+56px)] pointer-events-none"
+          className="hero-ui relative z-20 h-full w-full flex flex-col justify-between px-[var(--m)] pt-[calc(var(--frame)+68px)] md:pt-[calc(var(--frame)+78px)] pb-[calc(var(--frame)+102px)] md:pb-[calc(var(--frame)+96px)] pointer-events-none"
           style={{
             opacity: heroFade < 0.99 ? heroFade : undefined,
             pointerEvents: heroFade > 0.25 ? "auto" : "none",

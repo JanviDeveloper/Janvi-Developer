@@ -352,7 +352,7 @@ function drawHeroTypographyCanvas(
   const introSize = isMobile
     ? Math.min(17, Math.max(13, w * 0.038))
     : Math.min(26, Math.max(14.5, w * 0.0145));
-  const introBottom = frame + (isMobile ? 148 : 56);
+  const introBottom = frame + (isMobile ? 168 : 96);
   const lineHeight = introSize * 1.24;
   ctx.fillStyle = "#FFFFFF";
   ctx.font = `600 ${introSize}px "Satoshi", sans-serif`;
