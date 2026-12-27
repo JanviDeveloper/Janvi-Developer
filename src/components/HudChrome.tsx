@@ -8,6 +8,7 @@ interface HudChromeProps {
   scrollProgress: number;
   introActive: boolean;
   introProgress: number;
+  autoTour?: boolean;
 }
 
 const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/—";
@@ -26,6 +27,7 @@ export function HudChrome({
   scrollProgress,
   introActive,
   introProgress,
+  autoTour = false,
 }: HudChromeProps) {
   const chapter = CHAPTERS[activeChapterIndex] ?? CHAPTERS[1];
   const targetChapterText = `${chapter.num} / ${chapter.total} — ${chapter.label}`;
@@ -60,7 +62,16 @@ export function HudChrome({
   const coordRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const selRef = useRef<HTMLDivElement>(null);
+  const autoTourRef = useRef(autoTour);
+  autoTourRef.current = autoTour;
   const [cursorLabel, setCursorLabel] = useState<string>("");
+
+  useEffect(() => {
+    if (!autoTour) {
+      setSelRect(null);
+      setCursorLabel("");
+    }
+  }, [autoTour]);
   const [selRect, setSelRect] = useState<{
     left: number;
     top: number;
@@ -148,6 +159,55 @@ export function HudChrome({
     };
 
     const onScrollClear = () => {
+      if (autoTourRef.current) {
+        // Spotlight interactive element straddling viewport center during Auto tour
+        const focalY = window.innerHeight * 0.48;
+        const candidates = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            ".svc-row, .mail-btn, [data-cursor-box='true']:not([data-own-figma-box]):not([data-tool-name])"
+          )
+        );
+        let best: HTMLElement | null = null;
+        let bestRect: DOMRect | null = null;
+        let bestDist = Infinity;
+
+        for (const el of candidates) {
+          if (el.closest("[data-no-cursor-box]")) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8 || r.width >= window.innerWidth * 0.96) continue;
+          if (r.bottom < 80 || r.top > window.innerHeight - 80) continue;
+          const midY = (r.top + r.bottom) * 0.5;
+          const dist = Math.abs(midY - focalY);
+          if (dist < bestDist && dist < window.innerHeight * 0.24) {
+            bestDist = dist;
+            best = el;
+            bestRect = r;
+          }
+        }
+
+        if (best && bestRect) {
+          const tx = Math.round(bestRect.left + Math.min(bestRect.width * 0.36, 380));
+          const ty = Math.round((bestRect.top + bestRect.bottom) * 0.5);
+          targetX = tx;
+          targetY = ty;
+          if (coordRef.current) {
+            coordRef.current.textContent = `X ${String(tx).padStart(4, "0")} Y ${String(ty).padStart(4, "0")}`;
+          }
+          const lbl = best.getAttribute("data-cursor-label") ?? "";
+          setCursorLabel((prev) => (prev === lbl ? prev : lbl));
+          setSelRect({
+            left: Math.round(bestRect.left),
+            top: Math.round(bestRect.top),
+            width: Math.round(bestRect.width),
+            height: Math.round(bestRect.height),
+          });
+        } else {
+          setSelRect((prev) => (prev ? null : prev));
+          setCursorLabel((prev) => (prev ? "" : prev));
+        }
+        return;
+      }
+
       setSelRect((prev) => (prev ? null : prev));
       setStageBox(null);
       setCursorLabel((prev) => (prev ? "" : prev));
@@ -266,7 +326,7 @@ export function HudChrome({
           <div
             ref={selRef}
             className={`hidden md:block fixed pointer-events-none z-[115] border border-white mix-blend-difference ${
-              isStageCard ? "" : "transition-all duration-150 ease-out"
+              isStageCard || autoTour ? "" : "transition-all duration-150 ease-out"
             }`}
             style={{
               left: activeBox.left,

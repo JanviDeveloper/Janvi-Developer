@@ -16,6 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface SelectedWorkProps {
   onOpenProject: (project: ProjectItem) => void;
+  autoTour?: boolean;
 }
 
 const CATEGORIES: Array<"ALL" | WorkCategory> = [
@@ -643,7 +644,13 @@ function ProjectPhones3D({ project }: { project: ProjectItem }) {
 /**
  * Kinetic Single Showcase for Editorial / Brand / Film Cards
  */
-function ProjectSingleVisual({ project }: { project: ProjectItem }) {
+function ProjectSingleVisual({
+  project,
+  tourHover = false,
+}: {
+  project: ProjectItem;
+  tourHover?: boolean;
+}) {
   const cleanLabel =
     project.tag && project.tag.toLowerCase().includes(project.domain.toLowerCase())
       ? project.tag
@@ -653,7 +660,9 @@ function ProjectSingleVisual({ project }: { project: ProjectItem }) {
       <img
         src={project.image}
         alt={`${project.title} — ${project.type}`}
-        className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
+        className={`w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04] ${
+          tourHover ? "scale-[1.04]" : ""
+        }`}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#0C0815]/85 via-[#0C0815]/10 to-[#0C0815]/30 pointer-events-none" />
       <div className="absolute bottom-3 left-3 z-20 px-2.5 py-1 bg-[#08060D]/80 border border-[#EDECF1]/18 font-mono text-[9.5px] md:text-[10px] text-[#EDECF1] max-w-[calc(100%-24px)] truncate">
@@ -670,15 +679,39 @@ function WorkShowcaseCard({
   project,
   idx,
   onOpenProject,
+  autoTour = false,
 }: {
   project: ProjectItem;
   idx: number;
   onOpenProject: (project: ProjectItem) => void;
+  autoTour?: boolean;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 558, h: 440 });
+  const [tourHover, setTourHover] = useState(false);
   const suppressClickUntilRef = useRef(0);
   const isEven = idx % 2 === 1;
+
+  useEffect(() => {
+    if (!autoTour) {
+      setTourHover(false);
+      return;
+    }
+    const checkFocal = () => {
+      const el = frameRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const midY = (r.top + r.bottom) * 0.5;
+      const active =
+        r.height > 0 &&
+        midY >= window.innerHeight * 0.24 &&
+        midY <= window.innerHeight * 0.72;
+      setTourHover(active);
+    };
+    checkFocal();
+    window.addEventListener("scroll", checkFocal, { passive: true });
+    return () => window.removeEventListener("scroll", checkFocal);
+  }, [autoTour]);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -747,7 +780,7 @@ function WorkShowcaseCard({
     if (project.mediaKind === "phones") {
       return <ProjectPhones3D project={project} />;
     }
-    return <ProjectSingleVisual project={project} />;
+    return <ProjectSingleVisual project={project} tourHover={tourHover} />;
   };
 
   return (
@@ -765,9 +798,15 @@ function WorkShowcaseCard({
             isEven ? "md:col-span-8 md:order-1" : "md:col-span-8 md:order-2"
           } order-1`}
         >
-          <div className="group/wk relative">
+          <div className={`group/wk relative ${tourHover ? "is-tour-hover" : ""}`}>
             {/* FIG. XX — Title label above top-left */}
-            <div className="wk-tag font-mono text-[11px] tracking-[0.08em] text-[#A4A2A9] group-hover/wk:text-[#EDECF1] transition-colors mb-2.5">
+            <div
+              className={`wk-tag font-mono text-[11px] tracking-[0.08em] transition-colors mb-2.5 ${
+                tourHover
+                  ? "text-[#EDECF1]"
+                  : "text-[#A4A2A9] group-hover/wk:text-[#EDECF1]"
+              }`}
+            >
               FIG. {String(idx + 1).padStart(2, "0")} — {project.title}
             </div>
 
@@ -800,15 +839,41 @@ function WorkShowcaseCard({
               <div className="wk-par w-full h-full overflow-hidden">{renderMedia()}</div>
 
               {/* Hover Figma Selection Border + 4 Corner Handles */}
-              <div className="wk-sel hidden md:block absolute -inset-[1px] border border-[#EDECF1]/0 group-hover/wk:border-[#EDECF1]/85 scale-[1.015] group-hover/wk:scale-100 transition-all duration-300 pointer-events-none z-30">
-                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
-                <span className="opacity-0 group-hover/wk:opacity-100 transition-opacity absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB]" />
+              <div
+                className={`wk-sel hidden md:block absolute -inset-[1px] border transition-all duration-300 pointer-events-none z-30 ${
+                  tourHover
+                    ? "border-[#EDECF1]/85 scale-100"
+                    : "border-[#EDECF1]/0 group-hover/wk:border-[#EDECF1]/85 scale-[1.015] group-hover/wk:scale-100"
+                }`}
+              >
+                <span
+                  className={`transition-opacity absolute -top-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB] ${
+                    tourHover ? "opacity-100" : "opacity-0 group-hover/wk:opacity-100"
+                  }`}
+                />
+                <span
+                  className={`transition-opacity absolute -top-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB] ${
+                    tourHover ? "opacity-100" : "opacity-0 group-hover/wk:opacity-100"
+                  }`}
+                />
+                <span
+                  className={`transition-opacity absolute -bottom-[3.5px] -left-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB] ${
+                    tourHover ? "opacity-100" : "opacity-0 group-hover/wk:opacity-100"
+                  }`}
+                />
+                <span
+                  className={`transition-opacity absolute -bottom-[3.5px] -right-[3.5px] w-[7px] h-[7px] bg-[#EDECF1] border border-[#B4A1FB] ${
+                    tourHover ? "opacity-100" : "opacity-0 group-hover/wk:opacity-100"
+                  }`}
+                />
               </div>
 
               {/* Centered Bottom Dimension Badge (e.g. 558 × 440) */}
-              <div className="hidden md:block opacity-0 group-hover/wk:opacity-100 transition-opacity duration-200 absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[#EDECF1] text-[#0B0911] font-mono text-[10px] tabular-nums leading-tight pointer-events-none z-30">
+              <div
+                className={`hidden md:block transition-opacity duration-200 absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-[#EDECF1] text-[#0B0911] font-mono text-[10px] tabular-nums leading-tight pointer-events-none z-30 ${
+                  tourHover ? "opacity-100" : "opacity-0 group-hover/wk:opacity-100"
+                }`}
+              >
                 {dims.w} × {dims.h}
               </div>
             </div>
@@ -876,8 +941,10 @@ function WorkShowcaseCard({
   );
 }
 
-export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
+export function SelectedWork({ onOpenProject, autoTour = false }: SelectedWorkProps) {
   const stackRef = useRef<HTMLDivElement>(null);
+  const archiveRef = useRef<HTMLDivElement>(null);
+  const lastArchiveTourIdRef = useRef<string | null>(null);
   const [activeCat, setActiveCat] = useState<"ALL" | WorkCategory>("ALL");
   const [query, setQuery] = useState("");
   const [hoveredArchive, setHoveredArchive] = useState<{
@@ -943,6 +1010,53 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
     });
   }, [activeCat, query]);
 
+  // Trigger hover directional wipe & floating preview card sequentially on Archive rows during Auto tour
+  useEffect(() => {
+    if (!autoTour) {
+      lastArchiveTourIdRef.current = null;
+      setHoveredArchive(null);
+      return;
+    }
+
+    const updateArchiveSpotlight = () => {
+      const root = archiveRef.current;
+      if (!root) return;
+      const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-archive-idx]"));
+      const focalY = window.innerHeight * 0.48;
+      let foundProject: ProjectItem | null = null;
+      let foundRect: DOMRect | null = null;
+
+      for (const row of rows) {
+        const r = row.getBoundingClientRect();
+        if (r.top <= focalY && r.bottom >= focalY) {
+          const idx = Number(row.getAttribute("data-archive-idx"));
+          foundProject = filteredProjects[idx] ?? null;
+          foundRect = r;
+          break;
+        }
+      }
+
+      if (foundProject && foundRect) {
+        if (lastArchiveTourIdRef.current !== foundProject.id) {
+          lastArchiveTourIdRef.current = foundProject.id;
+          soundEngine.playTick(540, 0.025);
+        }
+        setHoveredArchive({ project: foundProject, dir: "top" });
+        setPreviewPos({
+          x: Math.round(foundRect.left + Math.min(foundRect.width * 0.4, 440) - 28),
+          y: Math.round((foundRect.top + foundRect.bottom) * 0.5),
+        });
+      } else {
+        lastArchiveTourIdRef.current = null;
+        setHoveredArchive((prev) => (prev ? null : prev));
+      }
+    };
+
+    updateArchiveSpotlight();
+    window.addEventListener("scroll", updateArchiveSpotlight, { passive: true });
+    return () => window.removeEventListener("scroll", updateArchiveSpotlight);
+  }, [autoTour, filteredProjects]);
+
   return (
     <section
       id="work"
@@ -999,6 +1113,7 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
             project={project}
             idx={idx}
             onOpenProject={onOpenProject}
+            autoTour={autoTour}
           />
         ))}
       </div>
@@ -1006,6 +1121,7 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
       {/* COMPLETE ARCHIVE — ALL 31 LIVE PROJECTS */}
       <div
         id="all-work"
+        ref={archiveRef}
         className="relative z-20 bg-[#0C0815] px-[var(--m)] pt-20 pb-28 md:py-32 border-t border-[#EDECF1]/25"
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">
@@ -1061,12 +1177,13 @@ export function SelectedWork({ onOpenProject }: SelectedWorkProps) {
 
         {/* 31-Project Numbered Editorial Rows with Thumbnails */}
         <div className="border-t border-[var(--line)]">
-          {filteredProjects.map((project) => {
+          {filteredProjects.map((project, rowIdx) => {
             const isHovered = hoveredArchive?.project.id === project.id;
             const dir = isHovered ? hoveredArchive.dir : "bottom";
             return (
               <div
                 key={project.id}
+                data-archive-idx={rowIdx}
                 data-dir={dir}
                 onPointerEnter={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();

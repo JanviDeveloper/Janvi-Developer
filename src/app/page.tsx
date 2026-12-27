@@ -360,6 +360,7 @@ export default function HomePage() {
         scrollProgress={scrollProgress}
         introActive={introVisible}
         introProgress={introProgress}
+        autoTour={autoTour}
       />
 
       {/* Fixed Top Navigation + Mobile Menu Drawer */}
@@ -409,13 +410,13 @@ export default function HomePage() {
       />
 
       {/* 05. Selected Work / Sticky Stacked Portfolio */}
-      <SelectedWork onOpenProject={handleOpenProject} />
+      <SelectedWork onOpenProject={handleOpenProject} autoTour={autoTour} />
 
       {/* 06. Manifesto */}
       <ManifestoSection />
 
       {/* 07. Services & 08. Tools / Stack Ticker */}
-      <ServicesSection />
+      <ServicesSection autoTour={autoTour} />
 
       {/* 09. About Section */}
       <AboutSection />

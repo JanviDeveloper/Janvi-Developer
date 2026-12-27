@@ -8,7 +8,7 @@ import { soundEngine } from "@/lib/sound";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function ServicesSection() {
+export function ServicesSection({ autoTour = false }: { autoTour?: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [hoveredRow, setHoveredRow] = useState<{
     idx: number;
@@ -16,6 +16,91 @@ export function ServicesSection() {
   } | null>(null);
   const [previewPos, setPreviewPos] = useState({ x: 0, y: 0 });
   const [hoveredTool, setHoveredTool] = useState<string | null>(null);
+  const lastTourIdxRef = useRef(-1);
+
+  // Automatic hover spotlight during Auto tour so each service row wipes & shows preview
+  useEffect(() => {
+    if (!autoTour) {
+      lastTourIdxRef.current = -1;
+      setHoveredRow(null);
+      setHoveredTool(null);
+      return;
+    }
+
+    const updateTourSpotlight = () => {
+      const root = sectionRef.current;
+      if (!root) return;
+      const rows = Array.from(root.querySelectorAll<HTMLElement>(".svc-row"));
+      const focalY = window.innerHeight * 0.48;
+      let matchedIdx = -1;
+      let matchedRect: DOMRect | null = null;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i].getBoundingClientRect();
+        if (r.top <= focalY && r.bottom >= focalY) {
+          matchedIdx = i;
+          matchedRect = r;
+          break;
+        }
+      }
+
+      if (matchedIdx >= 0 && matchedRect) {
+        if (lastTourIdxRef.current !== matchedIdx) {
+          lastTourIdxRef.current = matchedIdx;
+          soundEngine.playTick(480 + matchedIdx * 45, 0.025);
+        }
+        setHoveredRow({ idx: matchedIdx, dir: "top" });
+        setPreviewPos({
+          x: Math.round(
+            matchedRect.left + Math.min(matchedRect.width * 0.36, 420) - 24
+          ),
+          y: Math.round(
+            Math.max(
+              150,
+              Math.min(
+                window.innerHeight - 140,
+                (matchedRect.top + matchedRect.bottom) * 0.5
+              )
+            )
+          ),
+        });
+      } else {
+        lastTourIdxRef.current = -1;
+        setHoveredRow((prev) => (prev ? null : prev));
+      }
+
+      // Spotlight daily-driver stack tool nearest viewport horizontal center when ticker passes
+      const ticker = root.querySelector<HTMLElement>(".ll-wrap");
+      if (ticker) {
+        const tr = ticker.getBoundingClientRect();
+        if (tr.top < window.innerHeight * 0.78 && tr.bottom > window.innerHeight * 0.22) {
+          const items = Array.from(
+            ticker.querySelectorAll<HTMLElement>("[data-tool-name]")
+          );
+          const midX = window.innerWidth * 0.5;
+          let bestName: string | null = null;
+          let bestDist = Infinity;
+          for (const el of items) {
+            const ir = el.getBoundingClientRect();
+            const d = Math.abs((ir.left + ir.right) * 0.5 - midX);
+            if (d < bestDist) {
+              bestDist = d;
+              bestName = el.getAttribute("data-tool-name");
+            }
+          }
+          setHoveredTool(bestName);
+        } else {
+          setHoveredTool(null);
+        }
+      }
+    };
+
+    updateTourSpotlight();
+    window.addEventListener("scroll", updateTourSpotlight, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateTourSpotlight);
+    };
+  }, [autoTour]);
 
   // Per-character staggered clip reveal on "WHAT I DO."
   useEffect(() => {
@@ -173,6 +258,7 @@ export function ServicesSection() {
                 <div
                   key={`${tool.name}-${idx}`}
                   data-cursor-box="true"
+                  data-tool-name={tool.name}
                   onPointerEnter={() => setHoveredTool(tool.name)}
                   onPointerLeave={() => setHoveredTool(null)}
                   className={`inline-flex items-center gap-5 px-6 md:px-9 transition-opacity duration-300 ${
