@@ -143,34 +143,21 @@ export function HudChrome({
       setStageBox(detail);
     };
 
-    const tick = () => {
-      curX += (targetX - curX) * 0.32;
-      curY += (targetY - curY) * 0.32;
-      if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`;
-      }
-      if (coordRef.current) {
-        coordRef.current.style.transform = `translate3d(${curX + 14}px, ${curY + 12}px, 0)`;
-      }
-      if (labelRef.current) {
-        labelRef.current.style.transform = `translate3d(${curX + 16}px, ${curY + 28}px, 0)`;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
+    let lastTourEl: HTMLElement | null = null;
+    const syncAutoTourSpotlight = () => {
+      // Lock cleanly onto the active .svc-row.is-hover first so Figma frame matches white wipe 1:1
+      const activeSvc = document.querySelector<HTMLElement>(".svc-row.is-hover");
+      let best: HTMLElement | null = activeSvc;
+      let bestRect: DOMRect | null = activeSvc ? activeSvc.getBoundingClientRect() : null;
 
-    const onScrollClear = () => {
-      if (autoTourRef.current) {
-        // Spotlight interactive element straddling viewport center during Auto tour
+      if (!best || !bestRect || bestRect.height < 8) {
         const focalY = window.innerHeight * 0.48;
         const candidates = Array.from(
           document.querySelectorAll<HTMLElement>(
-            ".svc-row, .mail-btn, [data-cursor-box='true']:not([data-own-figma-box]):not([data-tool-name])"
+            ".mail-btn, [data-cursor-box='true']:not([data-own-figma-box]):not([data-tool-name])"
           )
         );
-        let best: HTMLElement | null = null;
-        let bestRect: DOMRect | null = null;
         let bestDist = Infinity;
-
         for (const el of candidates) {
           if (el.closest("[data-no-cursor-box]")) continue;
           const r = el.getBoundingClientRect();
@@ -184,30 +171,65 @@ export function HudChrome({
             bestRect = r;
           }
         }
-
-        if (best && bestRect) {
-          const tx = Math.round(bestRect.left + Math.min(bestRect.width * 0.36, 380));
-          const ty = Math.round((bestRect.top + bestRect.bottom) * 0.5);
-          targetX = tx;
-          targetY = ty;
-          if (coordRef.current) {
-            coordRef.current.textContent = `X ${String(tx).padStart(4, "0")} Y ${String(ty).padStart(4, "0")}`;
-          }
-          const lbl = best.getAttribute("data-cursor-label") ?? "";
-          setCursorLabel((prev) => (prev === lbl ? prev : lbl));
-          setSelRect({
-            left: Math.round(bestRect.left),
-            top: Math.round(bestRect.top),
-            width: Math.round(bestRect.width),
-            height: Math.round(bestRect.height),
-          });
-        } else {
-          setSelRect((prev) => (prev ? null : prev));
-          setCursorLabel((prev) => (prev ? "" : prev));
-        }
-        return;
       }
 
+      if (best && bestRect && bestRect.height >= 8) {
+        const tx = Math.round(bestRect.left + Math.min(bestRect.width * 0.36, 380));
+        const ty = Math.round((bestRect.top + bestRect.bottom) * 0.5);
+        targetX = tx;
+        targetY = ty;
+        curX = tx;
+        curY = ty;
+        if (coordRef.current) {
+          coordRef.current.textContent = `X ${String(tx).padStart(4, "0")} Y ${String(ty).padStart(4, "0")}`;
+        }
+        const left = Math.round(bestRect.left);
+        const top = Math.round(bestRect.top);
+        const width = Math.round(bestRect.width);
+        const height = Math.round(bestRect.height);
+
+        // Update DOM directly inside rAF for zero-lag alignment during continuous scroll
+        if (selRef.current) {
+          selRef.current.style.left = `${left}px`;
+          selRef.current.style.top = `${top}px`;
+          selRef.current.style.width = `${width}px`;
+          selRef.current.style.height = `${height}px`;
+        }
+        if (best !== lastTourEl) {
+          lastTourEl = best;
+          const lbl = best.getAttribute("data-cursor-label") ?? "";
+          setCursorLabel((prev) => (prev === lbl ? prev : lbl));
+          setSelRect({ left, top, width, height });
+        }
+      } else if (lastTourEl !== null) {
+        lastTourEl = null;
+        setSelRect((prev) => (prev ? null : prev));
+        setCursorLabel((prev) => (prev ? "" : prev));
+      }
+    };
+
+    const tick = () => {
+      if (autoTourRef.current) {
+        syncAutoTourSpotlight();
+      } else {
+        lastTourEl = null;
+        curX += (targetX - curX) * 0.32;
+        curY += (targetY - curY) * 0.32;
+      }
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${curX}px, ${curY}px, 0) translate(-50%, -50%)`;
+      }
+      if (coordRef.current) {
+        coordRef.current.style.transform = `translate3d(${curX + 14}px, ${curY + 12}px, 0)`;
+      }
+      if (labelRef.current) {
+        labelRef.current.style.transform = `translate3d(${curX + 16}px, ${curY + 28}px, 0)`;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onScrollClear = () => {
+      if (autoTourRef.current) return;
       setSelRect((prev) => (prev ? null : prev));
       setStageBox(null);
       setCursorLabel((prev) => (prev ? "" : prev));
